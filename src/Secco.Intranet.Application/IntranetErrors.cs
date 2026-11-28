@@ -758,4 +758,56 @@ public static class IntranetErrors
 		public static readonly Error DiretorioIndisponivel =
 			Error.Failure("Intranet.Salas.DiretorioIndisponivel", "Não foi possível consultar o Diretório agora. Tente de novo.");
 	}
+
+	/// <summary>Erros do motor de processos.</summary>
+	public static class Processos
+	{
+		/// <summary>Modelo inexistente, de outro setor ou que a pessoa não pode ver ou alterar.</summary>
+		public static readonly Error ModeloNotFound =
+			Error.NotFound("Intranet.Processos.ModeloNotFound", "Modelo de processo não encontrado.");
+
+		/// <summary>Setor do modelo inexistente, inativo ou que a pessoa não pode alterar.</summary>
+		public static readonly Error SetorNotFound =
+			Error.NotFound("Intranet.Processos.SetorNotFound", "Setor não encontrado.");
+
+		/// <summary>Etapa inexistente no modelo.</summary>
+		public static readonly Error EtapaNotFound =
+			Error.NotFound("Intranet.Processos.EtapaNotFound", "Etapa não encontrada neste modelo.");
+
+		/// <summary>Nome do modelo ausente ou vazio.</summary>
+		public static readonly Error NomeRequired =
+			Error.Validation("Intranet.Processos.NomeRequired", "O nome do modelo é obrigatório.");
+
+		/// <summary>Nome do modelo acima do limite.</summary>
+		public static Error NomeTooLong(int limit) =>
+			Error.Validation("Intranet.Processos.NomeTooLong", $"O nome do modelo excede o limite de {limit} caracteres.");
+
+		/// <summary>Descrição do modelo acima do limite.</summary>
+		public static Error DescricaoTooLong(int limit) =>
+			Error.Validation("Intranet.Processos.DescricaoTooLong", $"A descrição do modelo excede o limite de {limit} caracteres.");
+
+		/// <summary>Valor de "quem pode abrir" fora do conjunto conhecido.</summary>
+		public static readonly Error QuemPodeAbrirInvalido =
+			Error.Validation("Intranet.Processos.QuemPodeAbrirInvalido", "Escolha quem pode abrir o processo.");
+
+		/// <summary>Outro modelo do mesmo setor usa o nome, sem diferenciar maiúsculas.</summary>
+		public static readonly Error NomeEmUso =
+			Error.Validation("Intranet.Processos.NomeEmUso", "Já existe um modelo com esse nome neste setor.");
+
+		/// <summary>Setor responsável da etapa inexistente ou inativo.</summary>
+		public static readonly Error SetorInvalido =
+			Error.Validation("Intranet.Processos.SetorInvalido", "O setor responsável pela etapa não existe ou está inativo.");
+
+		/// <summary>Exclusão de modelo que já originou casos.</summary>
+		public static readonly Error ModeloTemCasos =
+			Error.Validation("Intranet.Processos.ModeloTemCasos", "Este modelo já tem casos. Desative-o em vez de excluir.");
+
+		/// <summary>Dados da etapa recusados pelo domínio; a descrição é a explicação dele.</summary>
+		public static Error EtapaInvalida(string mensagem) =>
+			Error.Validation("Intranet.Processos.EtapaInvalida", mensagem);
+
+		/// <summary>Dados do modelo recusados pelo domínio; a descrição é a explicação dele.</summary>
+		public static Error ModeloInvalido(string mensagem) =>
+			Error.Validation("Intranet.Processos.ModeloInvalido", mensagem);
+	}
 }

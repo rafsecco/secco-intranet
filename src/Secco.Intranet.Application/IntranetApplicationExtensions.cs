@@ -9,6 +9,7 @@ using Secco.Intranet.Application.Links;
 using Secco.Intranet.Application.Menu;
 using Secco.Intranet.Application.Publicacoes;
 using Secco.Intranet.Application.Setores;
+using Secco.Intranet.Application.Processos;
 using Secco.Intranet.Application.Salas;
 using Secco.Intranet.Application.Vencimentos;
 
@@ -121,6 +122,16 @@ public static class IntranetApplicationExtensions
 		services.AddScoped<ObterVencimentoHandler>();
 		services.AddScoped<ListarResponsaveisPossiveisHandler>();
 		services.AddScoped<ProcessarAvisosDeVencimentoHandler>();
+
+		services.AddScoped<CriarModeloHandler>();
+		services.AddScoped<EditarModeloHandler>();
+		services.AddScoped<AtivarModeloHandler>();
+		services.AddScoped<ExcluirModeloHandler>();
+		services.AddScoped<SalvarEtapaDoModeloHandler>();
+		services.AddScoped<MoverEtapaDoModeloHandler>();
+		services.AddScoped<ExcluirEtapaDoModeloHandler>();
+		services.AddScoped<ListarModelosDoSetorHandler>();
+		services.AddScoped<ObterModeloHandler>();
 
 		services.AddScoped<CriarSalaHandler>();
 		services.AddScoped<EditarSalaHandler>();

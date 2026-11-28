@@ -180,6 +180,15 @@ public static class VerbosDeAuditoria
 	/// <summary>Reserva de sala cancelada.</summary>
 	public const string ReservaCancelar = "reserva.cancelar";
 
+	/// <summary>Modelo de processo criado.</summary>
+	public const string ProcessoModeloCriar = "processo-modelo.criar";
+
+	/// <summary>Modelo de processo alterado (dados, situação ou etapas).</summary>
+	public const string ProcessoModeloEditar = "processo-modelo.editar";
+
+	/// <summary>Modelo de processo excluído.</summary>
+	public const string ProcessoModeloExcluir = "processo-modelo.excluir";
+
 	/// <summary>
 	/// Listagem exportada em Excel ou PDF, registrada antes do envio (ADR-0013). Um verbo só para
 	/// todo relatório: o <c>RecursoId</c> diz qual foi.
@@ -222,6 +231,9 @@ public static class RecursosDeAuditoria
 
 	/// <summary>Reserva de sala.</summary>
 	public const string Reserva = "reserva";
+
+	/// <summary>Modelo de processo de um setor.</summary>
+	public const string ProcessoModelo = "processo-modelo";
 
 	/// <summary>Exportação de uma listagem; o <c>RecursoId</c> é a chave do relatório.</summary>
 	public const string Exportacao = "exportacao";

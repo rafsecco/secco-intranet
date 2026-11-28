@@ -156,6 +156,31 @@ public class SetorMenuAdministracaoTests(IntranetWebFactory factory) : IClassFix
 	}
 
 	[Fact]
+	public async Task CriarSetor_ComHabilitarProcessos_NasceComONo()
+	{
+		var slug = $"prc-{Guid.NewGuid():N}"[..20];
+		Guid setorId;
+
+		using (var escopo = factory.Services.CreateScope())
+		{
+			escopo.ServiceProvider.SetTenant(factory.TenantAlfa);
+			var criado = await escopo.ServiceProvider
+				.GetRequiredService<CreateSetorHandler>()
+				.HandleAsync(new CreateSetorCommand($"Setor {slug}", slug, HabilitarProcessos: true));
+
+			criado.IsSuccess.Should().BeTrue();
+			setorId = criado.Value.Id;
+		}
+
+		var processos = await ItemAsync(setorId, TipoDeItemMenu.Processos);
+
+		processos.Nome.Should().Be("Processos");
+		processos.Slug.Should().Be("processos");
+		processos.Icone.Should().Be("bi-diagram-2");
+		processos.ParentId.Should().Be((await ItemAsync(setorId, TipoDeItemMenu.Setor)).Id);
+	}
+
+	[Fact]
 	public async Task Menu_CriarPersonalizadoComNovaAba_MostraNaTela()
 	{
 		var (setorId, _, raizId) = await CriarSetorAsync();

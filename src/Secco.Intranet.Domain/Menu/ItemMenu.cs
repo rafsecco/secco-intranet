@@ -23,6 +23,9 @@ public enum TipoDeItemMenu
 
 	/// <summary>Nó agrupador de links externos do setor — não tem rota própria, os filhos é que têm.</summary>
 	Links = 5,
+
+	/// <summary>Modelos de processo do setor e abertura de casos.</summary>
+	Processos = 6,
 }
 
 /// <summary>

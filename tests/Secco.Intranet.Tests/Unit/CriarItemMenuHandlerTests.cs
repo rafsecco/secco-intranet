@@ -311,6 +311,50 @@ public class CriarItemMenuHandlerTests
 	}
 
 	[Fact]
+	public async Task Criar_Processos_DuasVezes_TipoJaExiste()
+	{
+		var repo = new ItemMenuRepositorioFalso();
+		var raiz = CriarRaiz(repo);
+		repo.Itens.Add(new ItemMenu(SetorId, raiz.Id, "Processos", "processos", TipoDeItemMenu.Processos, null, "bi-diagram-2", 0));
+		var handler = new CriarItemMenuHandler(repo, new TrilhaDeAcessoFalsa());
+
+		var resultado = await handler.HandleAsync(
+			new CriarItemMenuCommand(SetorId, raiz.Id, "Processos 2", "processos-2", TipoDeItemMenu.Processos, null, null));
+
+		resultado.Error.Should().Be(IntranetErrors.Menu.TipoJaExiste);
+	}
+
+	[Fact]
+	public async Task Criar_Processos_ForaDaRaiz_PaiInvalido()
+	{
+		var repo = new ItemMenuRepositorioFalso();
+		var raiz = CriarRaiz(repo);
+		var grupo = new ItemMenu(SetorId, raiz.Id, "Grupo", "grupo", TipoDeItemMenu.Personalizado, null, null, 0);
+		repo.Itens.Add(grupo);
+		var handler = new CriarItemMenuHandler(repo, new TrilhaDeAcessoFalsa());
+
+		var resultado = await handler.HandleAsync(
+			new CriarItemMenuCommand(SetorId, grupo.Id, "Processos", "processos", TipoDeItemMenu.Processos, null, null));
+
+		resultado.Error.Should().Be(IntranetErrors.Menu.PaiInvalido);
+	}
+
+	[Fact]
+	public async Task Criar_ItemSobProcessos_PaiInvalido()
+	{
+		var repo = new ItemMenuRepositorioFalso();
+		var raiz = CriarRaiz(repo);
+		var processos = new ItemMenu(SetorId, raiz.Id, "Processos", "processos", TipoDeItemMenu.Processos, null, "bi-diagram-2", 0);
+		repo.Itens.Add(processos);
+		var handler = new CriarItemMenuHandler(repo, new TrilhaDeAcessoFalsa());
+
+		var resultado = await handler.HandleAsync(
+			new CriarItemMenuCommand(SetorId, processos.Id, "Filho", "filho", TipoDeItemMenu.Personalizado, null, null));
+
+		resultado.Error.Should().Be(IntranetErrors.Menu.PaiInvalido);
+	}
+
+	[Fact]
 	public async Task Criar_PersonalizadoSobLinks_Aceita()
 	{
 		var repo = new ItemMenuRepositorioFalso();

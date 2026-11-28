@@ -41,4 +41,7 @@ public sealed class SetorFormViewModel
 
 	/// <summary>Se o setor nasce com o item Links na árvore de menu. Marcado por padrão.</summary>
 	public bool HabilitarLinks { get; set; } = true;
+
+	/// <summary>Se o setor nasce com o item Processos na árvore de menu. Desmarcado por padrão.</summary>
+	public bool HabilitarProcessos { get; set; }
 }

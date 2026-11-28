@@ -104,7 +104,8 @@ public sealed class CriarItemMenuHandler(IItemMenuRepository repository, ITrilha
 			return Result.Failure<ItemMenuDto>(IntranetErrors.Menu.PaiInvalido);
 		}
 
-		if (command.Tipo == TipoDeItemMenu.Links && pai.Tipo != TipoDeItemMenu.Setor)
+		// Processos, como Vencimentos, é folha: só mora na raiz do setor.
+		if ((command.Tipo == TipoDeItemMenu.Links || command.Tipo == TipoDeItemMenu.Processos) && pai.Tipo != TipoDeItemMenu.Setor)
 		{
 			return Result.Failure<ItemMenuDto>(IntranetErrors.Menu.PaiInvalido);
 		}
@@ -116,7 +117,8 @@ public sealed class CriarItemMenuHandler(IItemMenuRepository repository, ITrilha
 		}
 
 		if ((command.Tipo == TipoDeItemMenu.Documentos || command.Tipo == TipoDeItemMenu.Avisos
-			|| command.Tipo == TipoDeItemMenu.Vencimentos || command.Tipo == TipoDeItemMenu.Links)
+			|| command.Tipo == TipoDeItemMenu.Vencimentos || command.Tipo == TipoDeItemMenu.Links
+			|| command.Tipo == TipoDeItemMenu.Processos)
 			&& await repository.ExisteTipoAsync(command.SetorId, command.Tipo, cancellationToken).ConfigureAwait(false))
 		{
 			return Result.Failure<ItemMenuDto>(IntranetErrors.Menu.TipoJaExiste);

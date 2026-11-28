@@ -6,7 +6,7 @@
 
     var cabecalho = new PageHeaderModel(
         $"Menu de {Model.Setor.Nome}",
-        "Itens do menu deste setor. Documentos, Avisos, Vencimentos e Links só desativam; itens personalizados também se excluem.",
+        "Itens do menu deste setor. Documentos, Avisos, Vencimentos, Links e Processos só desativam; itens personalizados também se excluem.",
         Model.Setor.Slug,
         new[]
         {
@@ -141,6 +141,10 @@
                 @if (!tiposExistentes.Contains(TipoDeItemMenu.Links))
                 {
                     <option value="@TipoDeItemMenu.Links">Links</option>
+                }
+                @if (!tiposExistentes.Contains(TipoDeItemMenu.Processos))
+                {
+                    <option value="@TipoDeItemMenu.Processos">Processos</option>
                 }
             </select>
         </div>
