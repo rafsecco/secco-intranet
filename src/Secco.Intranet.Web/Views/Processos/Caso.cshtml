@@ -1,0 +1,287 @@
+@using Secco.Intranet.Application.Processos
+@using Secco.Intranet.Domain.Processos
+@using Secco.Intranet.Web.Conteudo
+@inject IRenderizadorMarkdown Markdown
+@model CasoDto
+@{
+	ViewData["Title"] = Model.Titulo;
+
+	var cabecalho = new PageHeaderModel(Model.Titulo, Model.NomeDoModelo, SetorSlug: null, Acoes:
+	[
+		new PageActionModel("Voltar aos processos", "/processos", "bi-arrow-left"),
+	]);
+
+	var estadoDoCaso = Model.Estado switch
+	{
+		EstadoDoCaso.Concluido => new BadgeModel("Concluído", BadgeVariante.Sucesso),
+		EstadoDoCaso.Cancelado => new BadgeModel("Cancelado", BadgeVariante.Aviso),
+		_ => new BadgeModel("Em andamento", BadgeVariante.Neutro),
+	};
+	var atrasada = new BadgeModel("Atrasada", BadgeVariante.Perigo);
+	var nomesPorId = Model.Etapas.ToDictionary(e => e.Id, e => $"{e.Ordem}. {e.Nome}");
+	var casoUrl = $"/processos/casos/{Model.Id}";
+
+	BadgeModel EstadoDaEtapaBadge(EtapaDoCasoDto etapa) => etapa.Estado switch
+	{
+		EstadoDaEtapa.Aberta => new BadgeModel("Aberta", BadgeVariante.Aviso),
+		EstadoDaEtapa.Concluida => new BadgeModel("Concluída", BadgeVariante.Sucesso),
+		EstadoDaEtapa.Cancelada => new BadgeModel("Cancelada", BadgeVariante.Neutro),
+		_ => new BadgeModel("Aguardando", BadgeVariante.Neutro),
+	};
+
+	string Tamanho(long bytes) => bytes switch
+	{
+		< 1024 => $"{bytes} B",
+		< 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
+		_ => $"{bytes / (1024.0 * 1024.0):0.#} MB",
+	};
+
+	// Histórico: abertura, cada conclusão e o fim do caso, do mais antigo ao mais novo.
+	var historico = new List<(DateTimeOffset Em, string Texto)> { (Model.AbertoEm, $"Aberto por {Model.AbertoPorNome}") };
+	historico.AddRange(Model.Etapas
+		.Where(e => e.ConcluidaEm is not null)
+		.Select(e => (e.ConcluidaEm!.Value, $"Etapa \"{e.Nome}\" concluída por {e.ConcluidaPorNome}")));
+
+	if (Model.Estado == EstadoDoCaso.Cancelado && Model.TerminadoEm is { } canceladoEm)
+	{
+		historico.Add((canceladoEm, "Processo cancelado"));
+	}
+	else if (Model.Estado == EstadoDoCaso.Concluido && Model.TerminadoEm is { } concluidoEm)
+	{
+		historico.Add((concluidoEm, "Processo concluído"));
+	}
+
+	historico = [.. historico.OrderBy(evento => evento.Em)];
+}
+
+@functions {
+	// Lista de anexos de uma etapa ou do caso; o link só existe para quem vê o caso, e o download é sempre "attachment".
+	public static string UrlDoAnexo(Guid casoId, Guid anexoId) => $"/processos/casos/{casoId}/anexos/{anexoId}";
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel mb-3">
+	<dl class="sc-processos__detalhe mb-0">
+		<dt>Estado</dt>
+		<dd><partial name="_Badge" model="estadoDoCaso" /></dd>
+
+		<dt>Aberto por</dt>
+		<dd>@Model.AbertoPorNome em @Formato.DataEHora(Model.AbertoEm.LocalDateTime)</dd>
+
+		@if (Model.TerminadoEm is { } terminado)
+		{
+			<dt>@(Model.Estado == EstadoDoCaso.Cancelado ? "Cancelado em" : "Concluído em")</dt>
+			<dd>@Formato.DataEHora(terminado.LocalDateTime)</dd>
+		}
+
+		@if (!string.IsNullOrWhiteSpace(Model.MotivoDoCancelamento))
+		{
+			<dt>Motivo</dt>
+			<dd>@Model.MotivoDoCancelamento</dd>
+		}
+
+		@if (!string.IsNullOrWhiteSpace(Model.Descricao))
+		{
+			<dt>Descrição</dt>
+			<dd class="sc-processos__texto">@Model.Descricao</dd>
+		}
+	</dl>
+</div>
+
+<h2 class="h5 mb-3">Etapas</h2>
+
+<ol class="sc-processos__etapas">
+	@foreach (var etapa in Model.Etapas)
+	{
+		var itensPendentes = etapa.Itens.Any(item => !item.Marcado);
+
+		<li class="sc-panel sc-processos__etapa is-@etapa.Estado.ToString().ToLowerInvariant()" id="etapa-@etapa.Id">
+			<div class="sc-processos__etapa-topo">
+				<h3 class="h6 mb-0">@etapa.Ordem. @etapa.Nome</h3>
+				<span class="sc-processos__etapa-estado">
+					<partial name="_Badge" model="EstadoDaEtapaBadge(etapa)" />
+					@if (etapa.Atrasada)
+					{
+						<partial name="_Badge" model="atrasada" />
+					}
+				</span>
+			</div>
+
+			<p class="mb-2">
+				<span class="sc-meta">Setor: @etapa.NomeDoSetor</span>
+				<span class="sc-meta ms-2">Prazo: @etapa.PrazoEmDias dia(s)</span>
+				@if (etapa.Estado == EstadoDaEtapa.Aberta && etapa.VenceEm is { } vence)
+				{
+					<span class="sc-meta ms-2">Vence em @Formato.Data(vence)</span>
+				}
+			</p>
+
+			@if (etapa.Dependencias.Count > 0)
+			{
+				<p class="sc-meta mb-2">
+					Depende de: @string.Join(", ", etapa.Dependencias.Select(d => nomesPorId.TryGetValue(d, out var nome) ? nome : "etapa removida"))
+				</p>
+			}
+
+			@if (!string.IsNullOrWhiteSpace(etapa.Instrucoes))
+			{
+				<div class="sc-processos__instrucoes mb-2">@Markdown.Renderizar(etapa.Instrucoes)</div>
+			}
+
+			@if (etapa.Itens.Count > 0)
+			{
+				<ul class="sc-processos__itens">
+					@foreach (var item in etapa.Itens)
+					{
+						<li class="sc-processos__item @(item.Marcado ? "is-marcado" : null)">
+							@if (etapa.PodeAgir)
+							{
+								<form method="post" asp-antiforgery="true" action="@casoUrl/etapas/@etapa.Id/itens/@item.Indice">
+									<input type="hidden" name="marcado" value="@(item.Marcado ? "false" : "true")" />
+									<button class="sc-processos__check" type="submit" aria-pressed="@(item.Marcado ? "true" : "false")">
+										<span class="sc-processos__caixa" aria-hidden="true"></span>
+										<span class="sc-processos__texto-do-item">@item.Texto</span>
+									</button>
+								</form>
+							}
+							else
+							{
+								<span class="sc-processos__check sc-processos__check--leitura">
+									<span class="sc-processos__caixa" aria-hidden="true"></span>
+									<span class="sc-processos__texto-do-item">@item.Texto</span>
+									<span class="visually-hidden">@(item.Marcado ? "(marcado)" : "(não marcado)")</span>
+								</span>
+							}
+							@if (item.Marcado && item.MarcadoPorNome is not null && item.MarcadoEm is { } marcadoEm)
+							{
+								<span class="sc-meta sc-processos__quem">@item.MarcadoPorNome, @Formato.DataEHora(marcadoEm.LocalDateTime)</span>
+							}
+						</li>
+					}
+				</ul>
+			}
+
+			@if (etapa.Estado == EstadoDaEtapa.Concluida)
+			{
+				<p class="sc-meta mb-1">
+					Concluída por @etapa.ConcluidaPorNome
+					@if (etapa.ConcluidaEm is { } concluidaEm)
+					{
+						<text>em @Formato.DataEHora(concluidaEm.LocalDateTime)</text>
+					}
+				</p>
+
+				@if (!string.IsNullOrWhiteSpace(etapa.ComentarioDaConclusao))
+				{
+					<p class="sc-processos__texto mb-1">@etapa.ComentarioDaConclusao</p>
+				}
+			}
+
+			@if (etapa.Anexos.Count > 0)
+			{
+				<ul class="sc-processos__anexos">
+					@foreach (var anexo in etapa.Anexos)
+					{
+						<li>
+							<i class="bi bi-paperclip" aria-hidden="true"></i>
+							<a href="@UrlDoAnexo(Model.Id, anexo.Id)">@anexo.NomeDoArquivo</a>
+							<span class="sc-meta">@Tamanho(anexo.Tamanho) · @anexo.EnviadoPorNome</span>
+						</li>
+					}
+				</ul>
+			}
+
+			@if (etapa.PodeAgir)
+			{
+				<form class="sc-processos__concluir" method="post" asp-antiforgery="true" enctype="multipart/form-data" action="@casoUrl/etapas/@etapa.Id/concluir">
+					<label class="form-label" for="comentario-@etapa.Id">Comentário da conclusão</label>
+					<textarea class="form-control mb-2" id="comentario-@etapa.Id" name="comentario" rows="2"></textarea>
+
+					<label class="form-label" for="anexos-@etapa.Id">Anexos</label>
+					<input class="form-control mb-2" id="anexos-@etapa.Id" name="anexos" type="file" multiple />
+
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<button class="btn btn-primary" type="submit" disabled="@itensPendentes">Concluir etapa</button>
+						@if (itensPendentes)
+						{
+							<span class="form-text mt-0">Marque todos os itens para concluir.</span>
+						}
+					</div>
+				</form>
+			}
+		</li>
+	}
+</ol>
+
+<h2 class="h5 mt-4 mb-3">Comentários e anexos do caso</h2>
+
+<div class="sc-panel mb-3">
+	@if (Model.Anexos.Count > 0)
+	{
+		<ul class="sc-processos__anexos">
+			@foreach (var anexo in Model.Anexos)
+			{
+				<li>
+					<i class="bi bi-paperclip" aria-hidden="true"></i>
+					<a href="@UrlDoAnexo(Model.Id, anexo.Id)">@anexo.NomeDoArquivo</a>
+					<span class="sc-meta">@Tamanho(anexo.Tamanho) · @anexo.EnviadoPorNome</span>
+				</li>
+			}
+		</ul>
+	}
+
+	@if (Model.Comentarios.Count == 0)
+	{
+		<p class="text-body-secondary">Nenhum comentário ainda.</p>
+	}
+	else
+	{
+		<ul class="sc-processos__comentarios">
+			@foreach (var comentario in Model.Comentarios)
+			{
+				<li>
+					<p class="sc-meta mb-1">@comentario.AutorNome, @Formato.DataEHora(comentario.Em.LocalDateTime)</p>
+					<p class="sc-processos__texto mb-0">@comentario.Texto</p>
+				</li>
+			}
+		</ul>
+	}
+
+	@if (Model.PodeComentar)
+	{
+		<form class="mt-3" method="post" asp-antiforgery="true" enctype="multipart/form-data" action="@casoUrl/comentar">
+			<label class="form-label" for="comentario-do-caso">Novo comentário</label>
+			<textarea class="form-control mb-2" id="comentario-do-caso" name="texto" rows="3" required></textarea>
+
+			<label class="form-label" for="anexos-do-caso">Anexos</label>
+			<input class="form-control mb-2" id="anexos-do-caso" name="anexos" type="file" multiple />
+
+			<button class="btn btn-outline-primary" type="submit">Comentar</button>
+		</form>
+	}
+</div>
+
+<h2 class="h5 mb-3">Histórico</h2>
+
+<ul class="sc-processos__historico mb-4">
+	@foreach (var evento in historico)
+	{
+		<li><span class="sc-meta">@Formato.DataEHora(evento.Em.LocalDateTime)</span> @evento.Texto</li>
+	}
+</ul>
+
+@if (Model.PodeCancelar)
+{
+	<div class="sc-panel mb-3">
+		<h2 class="h6 mb-3">Cancelar processo</h2>
+
+		<form method="post" asp-antiforgery="true" action="@casoUrl/cancelar"
+			  data-confirmar="Cancelar este processo? As etapas não concluídas serão canceladas.">
+			<label class="form-label" for="motivo">Motivo</label>
+			<textarea class="form-control mb-2" id="motivo" name="motivo" rows="2" required></textarea>
+
+			<button class="btn btn-outline-danger" type="submit">Cancelar processo</button>
+		</form>
+	</div>
+}

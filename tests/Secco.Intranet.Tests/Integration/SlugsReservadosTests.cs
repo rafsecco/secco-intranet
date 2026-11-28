@@ -80,6 +80,21 @@ public class SlugsReservadosTests(IntranetWebFactory factory) : IClassFixture<In
 	}
 
 	[Fact]
+	public async Task Processos_EhSlugReservado()
+	{
+		using var escopo = factory.Services.CreateScope();
+		escopo.ServiceProvider.SetTenant(factory.TenantAlfa);
+
+		var resultado = await escopo.ServiceProvider
+			.GetRequiredService<CreateSetorHandler>()
+			.HandleAsync(new CreateSetorCommand("Processos", "processos"));
+
+		Reservados.Contem("processos").Should().BeTrue();
+		resultado.IsFailure.Should().BeTrue();
+		resultado.Error.Code.Should().Be("Intranet.Setor.SlugReservado");
+	}
+
+	[Fact]
 	public void SlugComum_NaoEReservado() => Reservados.Contem("financeiro").Should().BeFalse();
 
 	[Fact]

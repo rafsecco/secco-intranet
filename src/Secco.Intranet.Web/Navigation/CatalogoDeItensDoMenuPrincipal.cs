@@ -22,6 +22,9 @@ public sealed partial class CatalogoDeItensDoMenuPrincipal
 	/// <summary>Chave reservada ao item fixo Salas.</summary>
 	public const string ChaveSalas = "salas";
 
+	/// <summary>Chave reservada ao item fixo Processos.</summary>
+	public const string ChaveProcessos = "processos";
+
 	/// <summary>Prefixo das chaves das bibliotecas no menu; extra nenhum pode usá-lo.</summary>
 	public const string PrefixoDeBiblioteca = "biblioteca-";
 
@@ -129,7 +132,7 @@ public sealed partial class CatalogoDeItensDoMenuPrincipal
 			return "a chave deve ter de 1 a 64 caracteres em [a-z0-9-]";
 		}
 
-		if (chave is ChaveMural or ChaveDiretorio or ChaveSalas)
+		if (chave is ChaveMural or ChaveDiretorio or ChaveSalas or ChaveProcessos)
 		{
 			return $"a chave '{chave}' é reservada aos itens fixos";
 		}

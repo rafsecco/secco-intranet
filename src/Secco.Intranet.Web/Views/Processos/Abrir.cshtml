@@ -1,0 +1,43 @@
+@using Secco.Intranet.Web.Models.Processos
+@model AbrirCasoViewModel
+@{
+	ViewData["Title"] = $"Abrir {Model.Modelo.Nome}";
+
+	var cabecalho = new PageHeaderModel($"Abrir: {Model.Modelo.Nome}", $"{Model.Modelo.NomeDoSetor} · {Model.Modelo.TotalDeEtapas} etapa(s)");
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel mb-3">
+	@if (!string.IsNullOrWhiteSpace(Model.Modelo.Descricao))
+	{
+		<p>@Model.Modelo.Descricao</p>
+	}
+
+	<div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+	<form method="post" asp-antiforgery="true" enctype="multipart/form-data" action="/processos/abrir/@Model.Modelo.ModeloId">
+		<div class="row g-3">
+			<div class="col-md-8">
+				<label class="form-label" for="titulo">Título do caso</label>
+				<input class="form-control" id="titulo" name="titulo" value="@Model.Titulo" maxlength="200" autocomplete="off" required />
+			</div>
+
+			<div class="col-12">
+				<label class="form-label" for="descricao">Descrição</label>
+				<textarea class="form-control" id="descricao" name="descricao" rows="4">@Model.Descricao</textarea>
+			</div>
+
+			<div class="col-12">
+				<label class="form-label" for="anexos">Anexos</label>
+				<input class="form-control" id="anexos" name="anexos" type="file" multiple />
+				<div class="form-text">Opcional. Os arquivos ficam no caso e só quem vê o caso os baixa.</div>
+			</div>
+		</div>
+
+		<div class="d-flex flex-wrap gap-2 mt-3">
+			<button class="btn btn-primary" type="submit">Abrir caso</button>
+			<a class="btn btn-outline-secondary" href="/processos">Voltar</a>
+		</div>
+	</form>
+</div>

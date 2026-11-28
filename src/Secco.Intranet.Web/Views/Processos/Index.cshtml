@@ -1,0 +1,122 @@
+@using Secco.Intranet.Application.Processos
+@using Secco.Intranet.Domain.Processos
+@model PainelDeProcessosDto
+@{
+	ViewData["Title"] = "Processos";
+
+	var cabecalho = new PageHeaderModel("Processos", "Etapas dos seus setores, casos que você abriu e modelos para abrir");
+	var atrasada = new BadgeModel("Atrasada", BadgeVariante.Perigo);
+	var emAndamento = new BadgeModel("Em andamento", BadgeVariante.Neutro);
+	var concluido = new BadgeModel("Concluído", BadgeVariante.Sucesso);
+	var cancelado = new BadgeModel("Cancelado", BadgeVariante.Aviso);
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<section class="sc-processos__secao" aria-labelledby="processos-pendentes">
+	<h2 class="h5 mb-2" id="processos-pendentes">Com os meus setores (@Model.ComOsMeusSetores.Count)</h2>
+
+	@if (Model.ComOsMeusSetores.Count == 0)
+	{
+		<p class="text-body-secondary">Nenhuma etapa está esperando os setores em que você escreve.</p>
+	}
+	else
+	{
+		<ul class="sc-list">
+			@foreach (var pendente in Model.ComOsMeusSetores)
+			{
+				<li class="sc-list__item sc-processos__linha @(pendente.Atrasada ? "is-atrasada" : null)">
+					<span class="sc-list__icon" aria-hidden="true"><i class="bi bi-list-check"></i></span>
+					<div class="sc-list__text">
+						<p class="sc-list__title">
+							<a href="/processos/casos/@pendente.CasoId#etapa-@pendente.EtapaId">@pendente.NomeDaEtapa — @pendente.TituloDoCaso</a>
+						</p>
+						<span class="sc-list__sub">
+							@if (pendente.Atrasada)
+							{
+								<partial name="_Badge" model="atrasada" />
+							}
+							<span class="sc-meta">@pendente.NomeDoSetor</span>
+							<span class="sc-meta">vence em @Formato.Data(pendente.VenceEm)</span>
+						</span>
+					</div>
+				</li>
+			}
+		</ul>
+	}
+</section>
+
+<section class="sc-processos__secao" aria-labelledby="processos-abertos">
+	<h2 class="h5 mb-2" id="processos-abertos">Que eu abri</h2>
+
+	@if (Model.QueEuAbri.Count == 0)
+	{
+		<p class="text-body-secondary">Você ainda não abriu nenhum caso.</p>
+	}
+	else
+	{
+		<ul class="sc-list">
+			@foreach (var caso in Model.QueEuAbri)
+			{
+				var estado = caso.Estado switch
+				{
+					EstadoDoCaso.Concluido => concluido,
+					EstadoDoCaso.Cancelado => cancelado,
+					_ => emAndamento,
+				};
+
+				<li class="sc-list__item sc-processos__linha">
+					<span class="sc-list__icon" aria-hidden="true"><i class="bi bi-diagram-2"></i></span>
+					<div class="sc-list__text">
+						<p class="sc-list__title"><a href="/processos/casos/@caso.Id">@caso.Titulo</a></p>
+						<span class="sc-list__sub">
+							<partial name="_Badge" model="estado" />
+							<span class="sc-meta">@caso.NomeDoModelo</span>
+							<span class="sc-meta">@caso.EtapasConcluidas de @caso.TotalDeEtapas etapas</span>
+							@if (caso.EtapasAbertas.Count > 0)
+							{
+								<span class="text-body-secondary small">agora: @string.Join(", ", caso.EtapasAbertas)</span>
+							}
+						</span>
+					</div>
+				</li>
+			}
+		</ul>
+	}
+</section>
+
+<section class="sc-processos__secao" aria-labelledby="processos-modelos">
+	<h2 class="h5 mb-2" id="processos-modelos">Abrir um caso</h2>
+
+	@if (Model.ParaAbrir.Count == 0)
+	{
+		<p class="text-body-secondary">Nenhum modelo de processo está disponível para você abrir.</p>
+	}
+	else
+	{
+		<ul class="sc-list">
+			@foreach (var modelo in Model.ParaAbrir)
+			{
+				<li class="sc-list__item sc-processos__linha">
+					<span class="sc-list__icon" aria-hidden="true"><i class="bi bi-play-circle"></i></span>
+					<div class="sc-list__text">
+						<p class="sc-list__title">@modelo.Nome <span class="sc-meta">(@modelo.NomeDoSetor)</span></p>
+						<span class="sc-list__sub">
+							@if (!string.IsNullOrWhiteSpace(modelo.Descricao))
+							{
+								<span class="text-body-secondary small">@modelo.Descricao</span>
+							}
+							<span class="sc-meta">@modelo.TotalDeEtapas etapa(s)</span>
+						</span>
+					</div>
+					<div class="sc-list__actions">
+						<a class="btn btn-outline-primary btn-sm" href="/processos/abrir/@modelo.ModeloId">
+							Abrir
+							<span class="visually-hidden">@modelo.Nome</span>
+						</a>
+					</div>
+				</li>
+			}
+		</ul>
+	}
+</section>

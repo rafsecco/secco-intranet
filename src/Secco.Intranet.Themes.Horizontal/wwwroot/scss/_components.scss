@@ -1652,3 +1652,250 @@ html.sc-js .sc-nav__sub.is-open {
     display: table-cell;
   }
 }
+
+// --- Processos --------------------------------------------------------------
+// Numero de etapas abertas dos setores da pessoa, ao lado do rotulo do menu.
+.sc-nav__contagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  margin-left: auto;
+  padding: 0 .375rem;
+  border-radius: var(--bs-border-radius-pill);
+  background-color: var(--sc-primary);
+  color: var(--sc-on-primary);
+  font-size: .6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  html[data-sc-sidebar="collapsed"] .sc-nav__contagem {
+    display: none;
+  }
+}
+
+.sc-processos {
+  &__secao {
+    margin-bottom: 1.5rem;
+  }
+
+  // Etapa atrasada: filete na cor de perigo, sem depender so da cor (o rotulo "Atrasada" acompanha).
+  &__linha.is-atrasada {
+    box-shadow: inset 3px 0 0 var(--bs-danger);
+  }
+
+  &__detalhe {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .5rem 1.5rem;
+    margin: 0;
+
+    dt {
+      color: var(--sc-text-muted);
+      font-size: .8125rem;
+      font-weight: 500;
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__texto {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__etapas {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__etapa {
+    scroll-margin-top: calc(var(--sc-header-height) + 1rem);
+
+    &.is-aguardando,
+    &.is-cancelada {
+      background-color: var(--sc-surface-muted);
+    }
+
+    &.is-aberta {
+      border-color: var(--sc-primary);
+    }
+
+    &:target {
+      outline: 2px solid var(--sc-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &__etapa-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .5rem;
+  }
+
+  &__etapa-estado {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+  }
+
+  &__instrucoes {
+    overflow-wrap: anywhere;
+  }
+
+  &__itens {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+
+    form {
+      margin: 0;
+    }
+  }
+
+  // Botao com cara de caixa de marcar: funciona sem JavaScript (cada clique e um POST).
+  &__check {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: .625rem;
+    max-width: 100%;
+    padding: .25rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--sc-text);
+    font: inherit;
+    text-align: left;
+
+    &:is(button) {
+      cursor: pointer;
+    }
+
+    &:is(button):hover .sc-processos__caixa {
+      border-color: var(--sc-primary);
+    }
+
+    &:is(button):focus-visible {
+      outline: 2px solid var(--sc-primary);
+      outline-offset: 2px;
+    }
+
+    &--leitura {
+      color: var(--sc-text-muted);
+    }
+  }
+
+  &__caixa {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: .125rem;
+    border: 2px solid var(--sc-text-muted);
+    border-radius: .25rem;
+    background-color: var(--sc-surface);
+  }
+
+  &__item.is-marcado &__caixa {
+    border-color: var(--sc-primary);
+    background-color: var(--sc-primary);
+
+    &::after {
+      width: .3125rem;
+      height: .5625rem;
+      margin-top: -.125rem;
+      border: solid var(--sc-on-primary);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      content: "";
+    }
+  }
+
+  &__item.is-marcado &__texto-do-item {
+    color: var(--sc-text-muted);
+    text-decoration: line-through;
+  }
+
+  &__quem {
+    overflow-wrap: anywhere;
+  }
+
+  &__anexos,
+  &__comentarios,
+  &__historico {
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__anexos li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .5rem;
+    overflow-wrap: anywhere;
+  }
+
+  &__comentarios li {
+    padding: .5rem 0;
+    border-top: 1px solid var(--sc-border);
+  }
+
+  &__comentarios li:first-child {
+    border-top: 0;
+  }
+
+  &__historico li {
+    padding: .25rem 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__concluir {
+    margin-top: .75rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--sc-border);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sc-processos__detalhe {
+    grid-template-columns: 1fr;
+    gap: .125rem;
+
+    dd {
+      margin-bottom: .5rem;
+    }
+  }
+
+  // As listas empilham: o botao de acao desce para baixo do texto.
+  .sc-processos__linha {
+    flex-wrap: wrap;
+  }
+
+  .sc-processos__linha .sc-list__actions {
+    flex-basis: 100%;
+  }
+}

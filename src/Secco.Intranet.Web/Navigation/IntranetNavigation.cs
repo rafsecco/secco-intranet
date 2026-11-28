@@ -12,6 +12,8 @@ namespace Secco.Intranet.Web.Navigation;
 /// <param name="MostrarAdministracao">Se o grupo de administração deve aparecer.</param>
 /// <param name="MostrarDiretorio">Se o item Diretório deve aparecer (nível de acesso de Usuário ou acima).</param>
 /// <param name="MostrarSalas">Se o item Salas deve aparecer (usuário autenticado, ou o modo aberto de desenvolvimento).</param>
+/// <param name="MostrarProcessos">Se o item Processos deve aparecer, logo depois de Salas (usuário autenticado, ou o modo aberto de desenvolvimento).</param>
+/// <param name="ContagemDeProcessos">Etapas abertas dos setores da pessoa, mostradas ao lado de Processos quando maior que zero.</param>
 /// <param name="MostrarInventario">Se o item de menu do Inventário deve aparecer.</param>
 /// <param name="Arvores">Itens ativos da árvore de cada setor, por SetorId (de <c>ListarArvoresDosSetoresHandler</c>); setor sem entrada não aparece.</param>
 /// <param name="ItensExtras">Itens extras de projetos externos que o usuário pode ver.</param>
@@ -35,7 +37,9 @@ public sealed record NavigationRequest(
 	IReadOnlySet<Guid>? SetoresComEscrita = null,
 	IReadOnlySet<Guid>? SetoresSemLeitura = null,
 	bool MostrarSalas = false,
-	IReadOnlyList<LinkDoMenuPrincipalDto>? LinksDoMenu = null);
+	IReadOnlyList<LinkDoMenuPrincipalDto>? LinksDoMenu = null,
+	bool MostrarProcessos = false,
+	int ContagemDeProcessos = 0);
 
 /// <summary>
 /// Montagem do menu. O Mural é o único item fixo que fala com a empresa toda; a seção Setores
@@ -51,7 +55,7 @@ public static class IntranetNavigation
 
 		var caminho = string.IsNullOrWhiteSpace(request.CaminhoAtual) ? "/" : request.CaminhoAtual;
 
-		var padrao = PrincipalNaOrdemPadrao(request.MostrarDiretorio, request.ItensExtras ?? [], request.Bibliotecas, request.LinksDoMenu, request.MostrarSalas);
+		var padrao = PrincipalNaOrdemPadrao(request.MostrarDiretorio, request.ItensExtras ?? [], request.Bibliotecas, request.LinksDoMenu, request.MostrarSalas, request.MostrarProcessos);
 
 		var principais = OrdemDoMenu.Ordenar(padrao, entrada => entrada.Chave, request.Posicoes?.Principal)
 			.Select(entrada => new NavigationItemModel(
@@ -61,7 +65,10 @@ public static class IntranetNavigation
 				entrada.Chave == CatalogoDeItensDoMenuPrincipal.ChaveMural
 					? EhMural(caminho)
 					: entrada.Url.StartsWith('/') && Corresponde(caminho, CaminhoDe(entrada.Url)),
-				NovaAba: entrada.NovaAba))
+				NovaAba: entrada.NovaAba,
+				Contagem: entrada.Chave == CatalogoDeItensDoMenuPrincipal.ChaveProcessos && request.ContagemDeProcessos > 0
+					? request.ContagemDeProcessos
+					: null))
 			.ToList();
 
 		var setores = OrdemDoMenu.Ordenar(request.Setores, setor => setor.Id.ToString("D"), request.Posicoes?.Setores)
@@ -112,9 +119,10 @@ public static class IntranetNavigation
 	/// <param name="bibliotecas">Bibliotecas que entram no menu; nulo = nenhuma.</param>
 	/// <param name="links">Links do menu principal; nulo = nenhum.</param>
 	/// <param name="incluirSalas">Se o item Salas entra, logo depois do Diretório.</param>
+	/// <param name="incluirProcessos">Se o item Processos entra, logo depois de Salas.</param>
 	public static IReadOnlyList<EntradaDoMenuPrincipal> PrincipalNaOrdemPadrao(
 		bool incluirDiretorio, IEnumerable<ItemExtraDoMenu> extras, IEnumerable<BibliotecaDto>? bibliotecas = null,
-		IEnumerable<LinkDoMenuPrincipalDto>? links = null, bool incluirSalas = false)
+		IEnumerable<LinkDoMenuPrincipalDto>? links = null, bool incluirSalas = false, bool incluirProcessos = false)
 	{
 		ArgumentNullException.ThrowIfNull(extras);
 
@@ -131,6 +139,11 @@ public static class IntranetNavigation
 		if (incluirSalas)
 		{
 			entradas.Add(new EntradaDoMenuPrincipal(CatalogoDeItensDoMenuPrincipal.ChaveSalas, "Salas", "bi-door-open", "/salas"));
+		}
+
+		if (incluirProcessos)
+		{
+			entradas.Add(new EntradaDoMenuPrincipal(CatalogoDeItensDoMenuPrincipal.ChaveProcessos, "Processos", "bi-diagram-2", "/processos"));
 		}
 
 		entradas.AddRange((bibliotecas ?? [])

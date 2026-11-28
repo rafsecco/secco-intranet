@@ -5,8 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Secco.Intranet.Application.Acesso;
 using Secco.Intranet.Application.Bibliotecas;
 using Secco.Intranet.Application.Menu;
+using Secco.Intranet.Application.Processos;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Web.Navigation;
+using Secco.Intranet.Web.Processos;
 using Secco.SDK.AspNetCore.Tenancy;
 using Secco.SharedKernel.Pagination;
 
@@ -74,6 +76,8 @@ public sealed class NavigationViewComponent(
 				setor.Slug);
 		}
 
+		var (mostrarProcessos, contagemDeProcessos) = await ResolverProcessosAsync(modoAberto).ConfigureAwait(false);
+
 		var request = new NavigationRequest(
 			setores,
 			HttpContext.Request.Path.Value ?? "/",
@@ -93,9 +97,52 @@ public sealed class NavigationViewComponent(
 			Bibliotecas: await CarregarBibliotecasAsync(HttpContext.User, exigirPermissao: !modoAberto).ConfigureAwait(false),
 			SetoresComEscrita: visibilidade.ComEscrita,
 			SetoresSemLeitura: visibilidade.SemLeitura,
-			LinksDoMenu: await CarregarLinksAsync().ConfigureAwait(false));
+			LinksDoMenu: await CarregarLinksAsync().ConfigureAwait(false),
+			MostrarProcessos: mostrarProcessos,
+			ContagemDeProcessos: contagemDeProcessos);
 
 		return View(IntranetNavigation.Build(request));
+	}
+
+	/// <summary>
+	/// O item Processos aparece para quem está logado (ou no modo aberto) e leva o número de etapas abertas dos
+	/// setores da pessoa. Qualquer falha ao contar tira só o número, com um aviso no log: o menu está no layout.
+	/// </summary>
+	private async Task<(bool Mostrar, int Contagem)> ResolverProcessosAsync(bool modoAberto)
+	{
+		var mostrar = modoAberto || HttpContext.User.Identity?.IsAuthenticated == true;
+
+		if (!mostrar || !tenantContext.IsResolved)
+		{
+			return (mostrar, 0);
+		}
+
+		try
+		{
+			var quem = await serviceProvider
+				.GetRequiredService<QuemAgeDaRequisicao>()
+				.MontarAsync(HttpContext.User, HttpContext.RequestAborted)
+				.ConfigureAwait(false);
+
+			if (quem is null)
+			{
+				return (modoAberto, 0);
+			}
+
+			var contagem = await serviceProvider
+				.GetRequiredService<ContarPendenciasHandler>()
+				.HandleAsync(quem, HttpContext.RequestAborted)
+				.ConfigureAwait(false);
+
+			return (true, contagem);
+		}
+#pragma warning disable CA1031 // O menu está no layout: uma falha aqui derrubaria até a própria página de erro.
+		catch (Exception exception)
+#pragma warning restore CA1031
+		{
+			logger.LogWarning(exception, "Não foi possível contar as pendências de processos do menu; exibindo o item sem número.");
+			return (true, 0);
+		}
 	}
 
 	private async Task<IReadOnlyList<BibliotecaDto>> CarregarBibliotecasAsync(

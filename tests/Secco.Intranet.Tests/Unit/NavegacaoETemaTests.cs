@@ -200,6 +200,41 @@ public class NavegacaoETemaTests
 			.Should().Contain(item => item.Texto == "Salas" && item.Ativo);
 	}
 
+	[Fact]
+	public void Processos_DepoisDeSalas_ComContagem()
+	{
+		var menu = IntranetNavigation.Build(
+			new NavigationRequest([], "/processos/casos/x", MostrarAdministracao: false, MostrarDiretorio: true, MostrarInventario: false,
+				MostrarSalas: true, MostrarProcessos: true, ContagemDeProcessos: 3));
+
+		var principais = menu.Grupos[0].Itens;
+
+		principais.Select(item => item.Texto).Should().Equal("Mural", "Diretório", "Salas", "Processos");
+		principais[3].Icone.Should().Be("bi-diagram-2");
+		principais[3].Url.Should().Be("/processos");
+		principais[3].Contagem.Should().Be(3);
+		principais[3].Ativo.Should().BeTrue();
+	}
+
+	[Fact]
+	public void Processos_ContagemZero_SemNumero()
+	{
+		var menu = IntranetNavigation.Build(
+			new NavigationRequest([], "/", MostrarAdministracao: false, MostrarDiretorio: false, MostrarInventario: false,
+				MostrarProcessos: true, ContagemDeProcessos: 0));
+
+		menu.Grupos[0].Itens.Should().ContainSingle(item => item.Texto == "Processos").Which.Contagem.Should().BeNull();
+	}
+
+	[Fact]
+	public void Processos_SemMostrarProcessos_NaoAparece()
+	{
+		var menu = IntranetNavigation.Build(
+			new NavigationRequest([], "/", MostrarAdministracao: false, MostrarDiretorio: true, MostrarInventario: false, ContagemDeProcessos: 5));
+
+		menu.Grupos.SelectMany(grupo => grupo.Itens).Should().NotContain(item => item.Texto == "Processos");
+	}
+
 	private static ItemMenuDto No(
 		Guid? pai, string nome, string slug, TipoDeItemMenu tipo, int ordem = 0, string? rota = null,
 		NivelDeAcessoItemMenu nivel = NivelDeAcessoItemMenu.Leitura) =>
