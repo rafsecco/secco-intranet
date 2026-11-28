@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Secco.Intranet.Application.Salas;
 using Secco.Intranet.Domain.Salas;
 using Secco.Intranet.Infrastructure.Contexts;
-using Secco.Intranet.Infrastructure.Salas;
+using Secco.Intranet.Infrastructure.Persistencia;
 
 namespace Secco.Intranet.Infrastructure.Repositories;
 
@@ -19,7 +19,7 @@ internal sealed class ReservaRepository(IntranetDbContext context) : IReservaRep
 		{
 			await using var transacao = await context.Database.BeginTransactionAsync(token).ConfigureAwait(false);
 
-			await TravaDeSala.AdquirirAsync(context, salaId, token).ConfigureAwait(false);
+			await TravaDeLinha.AdquirirAsync<Sala>(context, salaId, token).ConfigureAwait(false);
 
 			var resultado = await acao(token).ConfigureAwait(false);
 

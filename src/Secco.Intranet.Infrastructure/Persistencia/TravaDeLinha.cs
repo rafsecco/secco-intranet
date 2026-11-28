@@ -1,26 +1,26 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
-using Secco.Intranet.Domain.Salas;
 
-namespace Secco.Intranet.Infrastructure.Salas;
+namespace Secco.Intranet.Infrastructure.Persistencia;
 
 /// <summary>
-/// Trava a linha de uma sala até o fim da transação corrente, para serializar as gravações de
-/// reserva da mesma sala e fechar a janela entre "conferir conflito" e "gravar".
+/// Trava a linha de uma entidade (sala, caso de processo...) até o fim da transação corrente, para
+/// serializar as gravações do mesmo agregado e fechar a janela entre "conferir" e "gravar".
 /// É a única peça do produto com SQL escrito à mão: o que o EF não expressa (bloqueio de linha)
 /// fica aqui. Tabela e coluna de chave saem do modelo do EF e o id vai como parâmetro.
 /// </summary>
-internal static class TravaDeSala
+internal static class TravaDeLinha
 {
-	/// <summary>Trava a sala. Exige uma transação aberta no <paramref name="contexto"/>.</summary>
+	/// <summary>Trava a linha de <typeparamref name="TEntidade"/>. Exige uma transação aberta no <paramref name="contexto"/>.</summary>
 	/// <exception cref="InvalidOperationException">Sem transação aberta ou engine sem suporte.</exception>
-	internal static async Task AdquirirAsync(DbContext contexto, Guid salaId, CancellationToken ct)
+	internal static async Task AdquirirAsync<TEntidade>(DbContext contexto, Guid id, CancellationToken ct)
+		where TEntidade : class
 	{
 		var transacao = contexto.Database.CurrentTransaction
-			?? throw new InvalidOperationException("A trava da sala exige uma transação aberta.");
+			?? throw new InvalidOperationException("A trava da linha exige uma transação aberta.");
 
-		var sql = MontarSql(contexto);
+		var sql = MontarSql<TEntidade>(contexto);
 
 		await using var comando = contexto.Database.GetDbConnection().CreateCommand();
 		comando.Transaction = transacao.GetDbTransaction();
@@ -28,24 +28,27 @@ internal static class TravaDeSala
 
 		var parametro = comando.CreateParameter();
 		parametro.ParameterName = "@id";
-		parametro.Value = salaId;
+		parametro.Value = id;
 		comando.Parameters.Add(parametro);
 
 		// Lê o resultado só para a consulta executar; a linha é irrelevante.
 		await comando.ExecuteScalarAsync(ct).ConfigureAwait(false);
 	}
 
-	private static string MontarSql(DbContext contexto)
+	private static string MontarSql<TEntidade>(DbContext contexto)
+		where TEntidade : class
 	{
-		var tipo = contexto.Model.FindEntityType(typeof(Sala))
-			?? throw new InvalidOperationException("Sala não está no modelo do EF.");
+		var nomeDoTipo = typeof(TEntidade).Name;
+
+		var tipo = contexto.Model.FindEntityType(typeof(TEntidade))
+			?? throw new InvalidOperationException($"{nomeDoTipo} não está no modelo do EF.");
 
 		var tabela = tipo.GetTableName()
-			?? throw new InvalidOperationException("Sala não está mapeada para uma tabela.");
+			?? throw new InvalidOperationException($"{nomeDoTipo} não está mapeada para uma tabela.");
 
 		var objeto = StoreObjectIdentifier.Table(tabela, tipo.GetSchema());
 		var coluna = tipo.FindPrimaryKey()!.Properties.Single().GetColumnName(objeto)
-			?? throw new InvalidOperationException("A chave de Sala não está mapeada para uma coluna.");
+			?? throw new InvalidOperationException($"A chave de {nomeDoTipo} não está mapeada para uma coluna.");
 
 		if (contexto.Database.IsNpgsql())
 		{
@@ -59,7 +62,7 @@ internal static class TravaDeSala
 			return $"SELECT 1 FROM {nome} WITH (UPDLOCK, ROWLOCK) WHERE {Colchetes(coluna)} = @id";
 		}
 
-		throw new InvalidOperationException($"A trava da sala não tem suporte para o provedor {contexto.Database.ProviderName}.");
+		throw new InvalidOperationException($"A trava da linha não tem suporte para o provedor {contexto.Database.ProviderName}.");
 	}
 
 	private static string Qualificar(string? esquema, string tabela, Func<string, string> citar) =>

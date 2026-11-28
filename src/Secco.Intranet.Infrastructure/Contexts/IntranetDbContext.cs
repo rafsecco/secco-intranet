@@ -4,6 +4,7 @@ using Secco.Intranet.Domain.Diretorio;
 using Secco.Intranet.Domain.Documentos;
 using Secco.Intranet.Domain.Inventario;
 using Secco.Intranet.Domain.Menu;
+using Secco.Intranet.Domain.Processos;
 using Secco.Intranet.Domain.Publicacoes;
 using Secco.Intranet.Domain.Salas;
 using Secco.Intranet.Domain.Setores;
@@ -70,6 +71,27 @@ public sealed class IntranetDbContext(DbContextOptions<IntranetDbContext> option
 
 	/// <summary>Eventos da agenda externa que ainda precisam ser excluídos.</summary>
 	public DbSet<ExclusaoDeEventoPendente> ExclusoesDeEventoPendentes => Set<ExclusaoDeEventoPendente>();
+
+	/// <summary>Modelos de processo por setor (tabela <c>tb_modelos_de_processo</c>).</summary>
+	public DbSet<ModeloDeProcesso> ModelosDeProcesso => Set<ModeloDeProcesso>();
+
+	/// <summary>Etapas dos modelos de processo.</summary>
+	public DbSet<EtapaDoModelo> EtapasDoModelo => Set<EtapaDoModelo>();
+
+	/// <summary>Casos de processo abertos a partir de um modelo.</summary>
+	public DbSet<CasoDeProcesso> CasosDeProcesso => Set<CasoDeProcesso>();
+
+	/// <summary>Etapas copiadas do modelo para cada caso.</summary>
+	public DbSet<EtapaDoCaso> EtapasDoCaso => Set<EtapaDoCaso>();
+
+	/// <summary>Itens de verificação das etapas dos casos.</summary>
+	public DbSet<ItemDaEtapa> ItensDasEtapas => Set<ItemDaEtapa>();
+
+	/// <summary>Comentários dos casos.</summary>
+	public DbSet<ComentarioDoCaso> ComentariosDosCasos => Set<ComentarioDoCaso>();
+
+	/// <summary>Anexos dos casos.</summary>
+	public DbSet<AnexoDoCaso> AnexosDosCasos => Set<AnexoDoCaso>();
 
 	/// <inheritdoc />
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
