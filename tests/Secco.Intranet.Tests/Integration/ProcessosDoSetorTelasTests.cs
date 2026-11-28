@@ -281,7 +281,7 @@ public partial class ProcessosDoSetorTelasTests(IntranetWebFactory factory) : IC
 		var resposta = await PostarAsync(admin, $"/{slug}/processos/{modeloId}", $"/{slug}/processos/{modeloId}/etapas/{a}/mover", ("direcao", "descer"));
 
 		resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-		Decodificar(await resposta.Content.ReadAsStringAsync()).Should().Contain("As etapas Conferir perderam dependências; confira.");
+		Decodificar(await resposta.Content.ReadAsStringAsync()).Should().Contain("A etapa Conferir perdeu dependências; confira.");
 		(await ObterAsync(slug, modeloId)).Etapas.Select(e => e.Nome).Should().Equal("Conferir", "Abrir");
 	}
 

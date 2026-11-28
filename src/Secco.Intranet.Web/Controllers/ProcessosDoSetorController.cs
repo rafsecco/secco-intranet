@@ -62,7 +62,9 @@ public sealed class ProcessosDoSetorController(
 			? string.Join(string.Empty, nomes)
 			: $"{string.Join(", ", nomes.Take(nomes.Count - 1))} e {nomes[^1]}";
 
-		return $"As etapas {lista} perderam dependências; confira.";
+		return nomes.Count == 1
+			? $"A etapa {lista} perdeu dependências; confira."
+			: $"As etapas {lista} perderam dependências; confira.";
 	}
 
 	/// <summary>Lista dos modelos do setor.</summary>
