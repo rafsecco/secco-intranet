@@ -15,8 +15,11 @@ public static class PastasDeArquivo
 	/// <summary>Imagens das publicações do Mural.</summary>
 	public const string ImagensDoMural = "mural/imagens";
 
+	/// <summary>Anexos dos casos de processo.</summary>
+	public const string AnexosDeProcesso = "processos/anexos";
+
 	/// <summary>Indica se a pasta é uma das conhecidas.</summary>
-	public static bool Contem(string pasta) => pasta is FotosDoDiretorio or ImagensDoMural;
+	public static bool Contem(string pasta) => pasta is FotosDoDiretorio or ImagensDoMural or AnexosDeProcesso;
 }
 
 /// <summary>

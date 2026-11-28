@@ -133,6 +133,18 @@ public static class IntranetApplicationExtensions
 		services.AddScoped<ListarModelosDoSetorHandler>();
 		services.AddScoped<ObterModeloHandler>();
 
+		services.AddSingleton<RelogioDeProcessos>();
+		services.TryAddScoped<IAvisosDeProcesso, AvisosDeProcessoNulos>();
+		services.AddScoped<AbrirCasoHandler>();
+		services.AddScoped<MarcarItemHandler>();
+		services.AddScoped<ConcluirEtapaHandler>();
+		services.AddScoped<CancelarCasoHandler>();
+		services.AddScoped<ComentarCasoHandler>();
+		services.AddScoped<ObterCasoHandler>();
+		services.AddScoped<BaixarAnexoHandler>();
+		services.AddScoped<ListarPainelDeProcessosHandler>();
+		services.AddScoped<ContarPendenciasHandler>();
+
 		services.AddScoped<CriarSalaHandler>();
 		services.AddScoped<EditarSalaHandler>();
 		services.AddScoped<ExcluirSalaHandler>();

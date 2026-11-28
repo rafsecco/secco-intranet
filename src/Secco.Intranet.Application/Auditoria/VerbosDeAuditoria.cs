@@ -189,6 +189,18 @@ public static class VerbosDeAuditoria
 	/// <summary>Modelo de processo excluído.</summary>
 	public const string ProcessoModeloExcluir = "processo-modelo.excluir";
 
+	/// <summary>Caso de processo aberto.</summary>
+	public const string ProcessoCasoAbrir = "processo-caso.abrir";
+
+	/// <summary>Etapa de um caso de processo concluída.</summary>
+	public const string ProcessoCasoConcluirEtapa = "processo-caso.concluir-etapa";
+
+	/// <summary>Caso de processo cancelado.</summary>
+	public const string ProcessoCasoCancelar = "processo-caso.cancelar";
+
+	/// <summary>Comentário feito num caso de processo.</summary>
+	public const string ProcessoCasoComentar = "processo-caso.comentar";
+
 	/// <summary>
 	/// Listagem exportada em Excel ou PDF, registrada antes do envio (ADR-0013). Um verbo só para
 	/// todo relatório: o <c>RecursoId</c> diz qual foi.
@@ -234,6 +246,9 @@ public static class RecursosDeAuditoria
 
 	/// <summary>Modelo de processo de um setor.</summary>
 	public const string ProcessoModelo = "processo-modelo";
+
+	/// <summary>Caso de um processo.</summary>
+	public const string ProcessoCaso = "processo-caso";
 
 	/// <summary>Exportação de uma listagem; o <c>RecursoId</c> é a chave do relatório.</summary>
 	public const string Exportacao = "exportacao";

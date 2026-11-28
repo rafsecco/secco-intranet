@@ -78,6 +78,7 @@ public static class IntranetInfrastructureExtensions
 		services.AddSingleton(sp => BindSection(sp, AuditoriaOptions.SectionKey, new AuditoriaOptions()));
 		services.AddSingleton(sp => BindSection(sp, VencimentosOptions.SectionKey, new VencimentosOptions()));
 		services.AddSingleton(sp => BindSection(sp, SalasOptions.SectionKey, new SalasOptions()));
+		services.AddSingleton(sp => BindSection(sp, ProcessosOptions.SectionKey, new ProcessosOptions()));
 
 		// A cifragem de arquivo (SDK, em envelope) nao depende do tenant: uma instancia serve a aplicacao toda.
 		services.AddSingleton<ISeccoFileCipher>(sp => CifradorDeArquivos.Criar(

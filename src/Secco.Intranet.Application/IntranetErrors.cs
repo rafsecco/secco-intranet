@@ -809,5 +809,67 @@ public static class IntranetErrors
 		/// <summary>Dados do modelo recusados pelo domínio; a descrição é a explicação dele.</summary>
 		public static Error ModeloInvalido(string mensagem) =>
 			Error.Validation("Intranet.Processos.ModeloInvalido", mensagem);
+
+		/// <summary>Caso inexistente ou que a pessoa não pode ver.</summary>
+		public static readonly Error CasoNotFound =
+			Error.NotFound("Intranet.Processos.CasoNotFound", "Caso de processo não encontrado.");
+
+		/// <summary>Anexo inexistente no caso.</summary>
+		public static readonly Error AnexoNotFound =
+			Error.NotFound("Intranet.Processos.AnexoNotFound", "Anexo não encontrado.");
+
+		/// <summary>Etapa inexistente no caso.</summary>
+		public static readonly Error EtapaDoCasoNotFound =
+			Error.NotFound("Intranet.Processos.EtapaDoCasoNotFound", "Etapa não encontrada neste caso.");
+
+		/// <summary>Modelo sem etapas não abre caso.</summary>
+		public static readonly Error ModeloSemEtapas =
+			Error.Validation("Intranet.Processos.ModeloSemEtapas", "Este modelo não tem etapas e não pode ser aberto.");
+
+		/// <summary>Título do caso ausente ou vazio.</summary>
+		public static readonly Error TituloRequired =
+			Error.Validation("Intranet.Processos.TituloRequired", "O título do caso é obrigatório.");
+
+		/// <summary>Motivo do cancelamento ausente ou vazio.</summary>
+		public static readonly Error MotivoRequired =
+			Error.Validation("Intranet.Processos.MotivoRequired", "Informe o motivo do cancelamento.");
+
+		/// <summary>Comentário ausente ou vazio.</summary>
+		public static readonly Error ComentarioRequired =
+			Error.Validation("Intranet.Processos.ComentarioRequired", "O comentário não pode ser vazio.");
+
+		/// <summary>A pessoa vê o caso, mas a etapa é de outro setor (ou de setor desativado, que só o administrador atende).</summary>
+		public static readonly Error EtapaDeOutroSetor =
+			Error.Validation("Intranet.Processos.EtapaDeOutroSetor", "Esta etapa pertence a outro setor.");
+
+		/// <summary>A pessoa vê o caso, mas não pode cancelá-lo.</summary>
+		public static readonly Error CancelamentoNaoPermitido =
+			Error.Validation("Intranet.Processos.CancelamentoNaoPermitido", "Só quem abriu o caso ou o setor dono do processo pode cancelá-lo.");
+
+		/// <summary>Itens do checklist ainda desmarcados.</summary>
+		public static readonly Error ItensPendentes =
+			Error.Validation("Intranet.Processos.ItensPendentes", "Marque todos os itens da etapa antes de concluí-la.");
+
+		/// <summary>O caso já terminou (concluído ou cancelado).</summary>
+		public static readonly Error CasoEncerrado =
+			Error.Conflict("Intranet.Processos.CasoEncerrado", "O caso já foi encerrado.");
+
+		/// <summary>A etapa não está aberta (aguarda dependências, já foi concluída ou foi cancelada).</summary>
+		public static readonly Error EtapaNaoAberta =
+			Error.Conflict("Intranet.Processos.EtapaNaoAberta", "A etapa não está aberta.");
+
+		/// <summary>Anexo acima do limite de tamanho.</summary>
+		public static Error AnexoGrandeDemais(long limiteEmBytes) =>
+			Error.Validation(
+				"Intranet.Processos.AnexoGrandeDemais",
+				$"O anexo excede o limite de {limiteEmBytes / (1024 * 1024)} MB.");
+
+		/// <summary>Anexo vazio, de extensão não aceita ou cujo conteúdo não corresponde à extensão.</summary>
+		public static readonly Error AnexoNaoAceito =
+			Error.Validation("Intranet.Processos.AnexoNaoAceito", "O arquivo anexado está vazio ou não é de um tipo aceito.");
+
+		/// <summary>Dados do caso recusados pelo domínio; a descrição é a explicação dele.</summary>
+		public static Error CasoInvalido(string mensagem) =>
+			Error.Validation("Intranet.Processos.CasoInvalido", mensagem);
 	}
 }
