@@ -134,7 +134,8 @@ public static class IntranetApplicationExtensions
 		services.AddScoped<ObterModeloHandler>();
 
 		services.AddSingleton<RelogioDeProcessos>();
-		services.TryAddScoped<IAvisosDeProcesso, AvisosDeProcessoNulos>();
+		services.AddScoped<IAvisosDeProcesso, AvisosDeProcesso>();
+		services.AddScoped<ProcessarPrazosVencidosHandler>();
 		services.AddScoped<AbrirCasoHandler>();
 		services.AddScoped<MarcarItemHandler>();
 		services.AddScoped<ConcluirEtapaHandler>();

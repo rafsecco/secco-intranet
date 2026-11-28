@@ -138,6 +138,10 @@ public sealed class IntranetWebFactory : SeccoApiFactory<Program>
 
 		settings["Intranet:Documentos:Armazenamento:Raiz"] = _raizDeArquivos;
 		settings["Intranet:Documentos:Chave:ChaveAtiva"] = _chaveMestra;
+
+		// O worker dos prazos de processo roda um ciclo ao subir e abriria o banco do tenant em corrida
+		// com a migração dos testes; os testes dele chamam ExecutarUmCicloAsync direto.
+		settings["Intranet:Processos:IntervaloEmMinutos"] = "0";
 	}
 
 	/// <inheritdoc />

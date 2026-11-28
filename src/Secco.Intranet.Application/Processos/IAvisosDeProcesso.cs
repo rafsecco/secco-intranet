@@ -25,14 +25,3 @@ public interface IAvisosDeProcesso
 	/// <param name="ct">Token de cancelamento.</param>
 	Task EtapaAtrasadaAsync(CasoDeProcesso caso, EtapaDoCaso etapa, CancellationToken ct = default);
 }
-
-/// <summary>Implementação que não avisa ninguém; vale até a Web registrar a de verdade.</summary>
-internal sealed class AvisosDeProcessoNulos : IAvisosDeProcesso
-{
-	public Task EtapasAbertasAsync(CasoDeProcesso caso, IReadOnlyList<EtapaDoCaso> etapas, CancellationToken ct = default) =>
-		Task.CompletedTask;
-
-	public Task CasoTerminadoAsync(CasoDeProcesso caso, CancellationToken ct = default) => Task.CompletedTask;
-
-	public Task EtapaAtrasadaAsync(CasoDeProcesso caso, EtapaDoCaso etapa, CancellationToken ct = default) => Task.CompletedTask;
-}

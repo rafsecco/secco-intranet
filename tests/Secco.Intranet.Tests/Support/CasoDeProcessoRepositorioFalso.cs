@@ -52,7 +52,10 @@ public sealed class CasoDeProcessoRepositorioFalso : ICasoDeProcessoRepository
 			.OrderByDescending(caso => caso.AbertoEm)]);
 
 	public Task<IReadOnlyList<CasoDeProcesso>> ListarComEtapaVencidaSemAvisoAsync(DateOnly hoje, int limite, CancellationToken ct = default) =>
-		throw new NotSupportedException();
+		Task.FromResult<IReadOnlyList<CasoDeProcesso>>([.. Casos
+			.Where(caso => caso.Estado == EstadoDoCaso.EmAndamento
+				&& caso.Etapas.Any(etapa => etapa.Atrasada(hoje) && !etapa.AvisoDeAtrasoEnviado))
+			.Take(limite)]);
 
 	public Task<bool> TentarGravarAsync(CasoDeProcesso caso, CancellationToken ct = default) => Task.FromResult(true);
 
@@ -86,6 +89,9 @@ public sealed class AvisosDeProcessoFalsos : IAvisosDeProcesso
 	/// <summary>Casos avisados como terminados.</summary>
 	public List<CasoDeProcesso> CasosTerminados { get; } = [];
 
+	/// <summary>Etapas avisadas como atrasadas.</summary>
+	public List<(CasoDeProcesso Caso, EtapaDoCaso Etapa)> EtapasAtrasadas { get; } = [];
+
 	/// <summary>Quando verdadeiro, todo aviso lança.</summary>
 	public bool Falhar { get; set; }
 
@@ -103,5 +109,10 @@ public sealed class AvisosDeProcessoFalsos : IAvisosDeProcesso
 		return Falhar ? throw new InvalidOperationException("Aviso fora do ar.") : Task.CompletedTask;
 	}
 
-	public Task EtapaAtrasadaAsync(CasoDeProcesso caso, EtapaDoCaso etapa, CancellationToken ct = default) => Task.CompletedTask;
+	public Task EtapaAtrasadaAsync(CasoDeProcesso caso, EtapaDoCaso etapa, CancellationToken ct = default)
+	{
+		EtapasAtrasadas.Add((caso, etapa));
+
+		return Falhar ? throw new InvalidOperationException("Aviso fora do ar.") : Task.CompletedTask;
+	}
 }

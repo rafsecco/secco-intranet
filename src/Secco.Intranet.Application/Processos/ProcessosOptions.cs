@@ -14,4 +14,7 @@ public sealed class ProcessosOptions
 	/// Windows (default <c>America/Sao_Paulo</c>).
 	/// </summary>
 	public string FusoHorario { get; set; } = "America/Sao_Paulo";
+
+	/// <summary>Intervalo, em minutos, da varredura das etapas vencidas (default 60; abaixo de 1 o worker fica inativo).</summary>
+	public int IntervaloEmMinutos { get; set; } = 60;
 }

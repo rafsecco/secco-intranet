@@ -22,6 +22,7 @@ using Secco.Intranet.Infrastructure.Auditoria;
 using Secco.Intranet.Infrastructure.Contexts;
 using Secco.Intranet.Infrastructure.Diretorio;
 using Secco.Intranet.Infrastructure.Notificacao;
+using Secco.Intranet.Infrastructure.Processos;
 using Secco.Intranet.Infrastructure.Repositories;
 using Secco.Intranet.Infrastructure.Salas;
 using Secco.Intranet.Infrastructure.Seeding;
@@ -180,6 +181,9 @@ public static class IntranetInfrastructureExtensions
 		{
 			services.AddHostedService<AvisoDeVencimentoDesligadoHostedService>();
 		}
+
+		services.AddScoped<IPessoasComEscritaNoSetor, PessoasComEscritaNoSetor>();
+		services.AddHostedService<PrazosDeProcessoWorker>();
 
 		services.AddScoped<IDiretorioDeUsuarios>(serviceProvider =>
 		{
