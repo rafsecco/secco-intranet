@@ -250,9 +250,10 @@ public sealed class CasoDeProcesso : BaseEntity
 	}
 
 	/// <summary>Anexa um arquivo ao caso, ligado ou não a uma etapa.</summary>
-	/// <exception cref="DomainInvariantException">Etapa informada não pertence ao caso.</exception>
+	/// <exception cref="DomainInvariantException">Caso encerrado ou etapa informada não pertence ao caso.</exception>
 	public void Anexar(AnexoDoCaso anexo)
 	{
+		ExigirEmAndamento();
 		if (anexo.EtapaId is { } etapaId && _etapas.All(e => e.Id != etapaId))
 		{
 			throw new DomainInvariantException("A etapa do anexo não pertence a este caso.");
@@ -260,6 +261,24 @@ public sealed class CasoDeProcesso : BaseEntity
 
 		anexo.CasoId = Id;
 		_anexos.Add(anexo);
+		Versao++;
+	}
+
+	/// <summary>
+	/// Registra que o aviso de atraso da etapa foi enviado. Repetir para etapa já registrada não muda nada
+	/// (o worker pode tentar de novo).
+	/// </summary>
+	/// <exception cref="DomainInvariantException">Caso encerrado, etapa inexistente ou não aberta.</exception>
+	public void RegistrarAvisoDeAtraso(Guid etapaId)
+	{
+		ExigirEmAndamento();
+		var etapa = LocalizarAberta(etapaId);
+		if (etapa.AvisoDeAtrasoEnviado)
+		{
+			return;
+		}
+
+		etapa.RegistrarAvisoDeAtraso();
 		Versao++;
 	}
 

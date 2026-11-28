@@ -423,6 +423,57 @@ public class CasoDeProcessoTests
 	}
 
 	[Fact]
+	public void Anexar_CasoCancelado_Lanca()
+	{
+		var caso = Abrir(ModeloEmFila(1));
+		caso.Cancelar("Desistência", Pessoa, Agora);
+		var versao = caso.Versao;
+
+		var anexar = () => caso.Anexar(new AnexoDoCaso(null, "a.pdf", "application/pdf", 1, "a.bin", "chave", Pessoa, Agora));
+
+		anexar.Should().Throw<DomainInvariantException>();
+		caso.Anexos.Should().BeEmpty();
+		caso.Versao.Should().Be(versao);
+	}
+
+	[Fact]
+	public void RegistrarAvisoDeAtraso_MarcaESomaVersao()
+	{
+		var caso = Abrir(ModeloEmFila(1));
+		var etapa = Etapa(caso, 1);
+
+		caso.RegistrarAvisoDeAtraso(etapa.Id);
+
+		etapa.AvisoDeAtrasoEnviado.Should().BeTrue();
+		caso.Versao.Should().Be(1);
+	}
+
+	[Fact]
+	public void RegistrarAvisoDeAtraso_DeNovo_NaoMudaNada()
+	{
+		var caso = Abrir(ModeloEmFila(1));
+		var etapa = Etapa(caso, 1);
+		caso.RegistrarAvisoDeAtraso(etapa.Id);
+
+		caso.RegistrarAvisoDeAtraso(etapa.Id);
+
+		etapa.AvisoDeAtrasoEnviado.Should().BeTrue();
+		caso.Versao.Should().Be(1);
+	}
+
+	[Fact]
+	public void RegistrarAvisoDeAtraso_EtapaConcluida_Lanca()
+	{
+		var caso = Abrir(ModeloEmFila(2));
+		var primeira = Etapa(caso, 1);
+		Concluir(caso, 1);
+
+		var registrar = () => caso.RegistrarAvisoDeAtraso(primeira.Id);
+
+		registrar.Should().Throw<DomainInvariantException>();
+	}
+
+	[Fact]
 	public void TodaMudanca_SomaVersao()
 	{
 		var caso = Abrir(ModeloEmFila(2, itens: ["A"]));

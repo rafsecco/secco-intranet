@@ -73,7 +73,7 @@ public sealed class EtapaDoCaso : BaseEntity
 	public string? ComentarioDaConclusao { get; private set; }
 
 	/// <summary>Indica se o aviso de atraso já foi enviado.</summary>
-	public bool AvisoDeAtrasoEnviado { get; set; }
+	public bool AvisoDeAtrasoEnviado { get; private set; }
 
 	/// <summary>Itens do checklist.</summary>
 	public IReadOnlyList<ItemDaEtapa> Itens => _itens;
@@ -101,6 +101,8 @@ public sealed class EtapaDoCaso : BaseEntity
 		ConcluidaEm = agora;
 		ComentarioDaConclusao = comentario;
 	}
+
+	internal void RegistrarAvisoDeAtraso() => AvisoDeAtrasoEnviado = true;
 
 	internal void Cancelar() => Estado = EstadoDaEtapa.Cancelada;
 }
