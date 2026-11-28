@@ -122,7 +122,20 @@ public sealed class AcessoAoRecursoDoSetor(
 	/// </summary>
 	/// <param name="usuario">Usuário da requisição.</param>
 	/// <param name="cancellationToken">Token de cancelamento.</param>
-	public async Task<IReadOnlySet<string>> SlugsComEscritaAsync(ClaimsPrincipal usuario, CancellationToken cancellationToken)
+	public Task<IReadOnlySet<string>> SlugsComEscritaAsync(ClaimsPrincipal usuario, CancellationToken cancellationToken) =>
+		SlugsComPermissaoAsync(usuario, "write", cancellationToken);
+
+	/// <summary>
+	/// Setores em que o usuário tem leitura (quem escreve também lê, conforme a permissão do setor);
+	/// vazio só no modo aberto de DEV local, como em <see cref="SlugsComEscritaAsync"/>.
+	/// </summary>
+	/// <param name="usuario">Usuário da requisição.</param>
+	/// <param name="cancellationToken">Token de cancelamento.</param>
+	public Task<IReadOnlySet<string>> SlugsComLeituraAsync(ClaimsPrincipal usuario, CancellationToken cancellationToken) =>
+		SlugsComPermissaoAsync(usuario, "read", cancellationToken);
+
+	private async Task<IReadOnlySet<string>> SlugsComPermissaoAsync(
+		ClaimsPrincipal usuario, string acao, CancellationToken cancellationToken)
 	{
 		if (ModoAbertoDeDev)
 		{
@@ -140,6 +153,6 @@ public sealed class AcessoAoRecursoDoSetor(
 
 		var slugs = setores.Value.Items.Select(s => s.Slug).ToList();
 
-		return await permissoesDeSetor.SlugsComPermissaoAsync(usuario, "write", slugs, cancellationToken).ConfigureAwait(false);
+		return await permissoesDeSetor.SlugsComPermissaoAsync(usuario, acao, slugs, cancellationToken).ConfigureAwait(false);
 	}
 }

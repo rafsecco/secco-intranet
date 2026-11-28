@@ -1,0 +1,178 @@
+@using Secco.Intranet.Domain.Processos
+@using Secco.Intranet.Web.Conteudo
+@using Secco.Intranet.Web.Models.Processos
+@inject IRenderizadorMarkdown Markdown
+@model ModeloDetalheViewModel
+@{
+	var modelo = Model.Modelo;
+	var slug = Model.Setor.Slug;
+
+	ViewData["Title"] = $"{modelo.Nome} · {Model.Setor.Nome}";
+
+	var acoes = new List<PageActionModel>();
+
+	if (modelo.PodeAbrirCaso)
+	{
+		acoes.Add(new PageActionModel("Abrir caso", $"/processos/abrir/{modelo.Id}", "bi-play-circle", Primaria: true));
+	}
+
+	if (Model.PodeEscrever)
+	{
+		acoes.Add(new PageActionModel("Editar modelo", Url.Action("Editar", "ProcessosDoSetor", new { slug, id = modelo.Id })!, "bi-pencil"));
+		acoes.Add(new PageActionModel("Nova etapa", Url.Action("EtapaNova", "ProcessosDoSetor", new { slug, id = modelo.Id })!, "bi-plus-lg"));
+	}
+
+	var cabecalho = new PageHeaderModel(modelo.Nome, Model.Trilho, slug, acoes);
+
+	var situacao = modelo.Ativo
+		? new BadgeModel("Ativo", BadgeVariante.Sucesso)
+		: new BadgeModel("Desativado", BadgeVariante.Aviso);
+
+	var nomesPorId = modelo.Etapas.ToDictionary(e => e.Id, e => $"{e.Ordem}. {e.Nome}");
+
+	var vazio = new EmptyStateModel(
+		"bi-list-check",
+		"Este modelo ainda não tem etapas",
+		Model.PodeEscrever
+			? "Use \"Nova etapa\" para acrescentar a primeira."
+			: "Quando o setor acrescentar as etapas, elas aparecem aqui.");
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel mb-3">
+	<dl class="row mb-0">
+		<dt class="col-sm-3">Situação</dt>
+		<dd class="col-sm-9">
+			<partial name="_Badge" model="situacao" />
+		</dd>
+
+		<dt class="col-sm-3">Quem pode abrir</dt>
+		<dd class="col-sm-9">@(modelo.QuemPodeAbrir == QuemPodeAbrir.QualquerPessoa ? "Qualquer pessoa da intranet" : "Quem escreve neste setor")</dd>
+
+		@if (!string.IsNullOrWhiteSpace(modelo.Descricao))
+		{
+			<dt class="col-sm-3">Descrição</dt>
+			<dd class="col-sm-9">@modelo.Descricao</dd>
+		}
+	</dl>
+</div>
+
+<h2 class="h5 mb-3">Etapas</h2>
+
+@if (modelo.Etapas.Count == 0)
+{
+	<partial name="_EmptyState" model="vazio" />
+}
+else
+{
+	<ol class="list-unstyled">
+		@foreach (var etapa in modelo.Etapas)
+		{
+			<li class="sc-panel mb-3">
+				<div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+					<h3 class="h6 mb-0">@etapa.Ordem. @etapa.Nome</h3>
+
+					@if (Model.PodeEscrever)
+					{
+						<div class="d-flex gap-1">
+							<form method="post" asp-controller="ProcessosDoSetor" asp-action="MoverEtapa"
+								  asp-route-slug="@slug" asp-route-id="@modelo.Id" asp-route-etapaId="@etapa.Id">
+								<input type="hidden" name="direcao" value="subir" />
+								<button class="btn btn-outline-secondary btn-sm" type="submit" title="Subir @etapa.Nome">
+									<i class="bi bi-arrow-up" aria-hidden="true"></i>
+									<span class="visually-hidden">Subir @etapa.Nome</span>
+								</button>
+							</form>
+							<form method="post" asp-controller="ProcessosDoSetor" asp-action="MoverEtapa"
+								  asp-route-slug="@slug" asp-route-id="@modelo.Id" asp-route-etapaId="@etapa.Id">
+								<input type="hidden" name="direcao" value="descer" />
+								<button class="btn btn-outline-secondary btn-sm" type="submit" title="Descer @etapa.Nome">
+									<i class="bi bi-arrow-down" aria-hidden="true"></i>
+									<span class="visually-hidden">Descer @etapa.Nome</span>
+								</button>
+							</form>
+							<a class="btn btn-outline-secondary btn-sm"
+							   asp-controller="ProcessosDoSetor" asp-action="EtapaEditar"
+							   asp-route-slug="@slug" asp-route-id="@modelo.Id" asp-route-etapaId="@etapa.Id">
+								<i class="bi bi-pencil" aria-hidden="true"></i>
+								Editar
+								<span class="visually-hidden">@etapa.Nome</span>
+							</a>
+							<form method="post" asp-controller="ProcessosDoSetor" asp-action="ExcluirEtapa"
+								  asp-route-slug="@slug" asp-route-id="@modelo.Id" asp-route-etapaId="@etapa.Id"
+								  data-confirmar="Excluir a etapa &quot;@etapa.Nome&quot;? As etapas que dependiam dela perdem essa dependência.">
+								<button class="btn btn-outline-danger btn-sm" type="submit">
+									<i class="bi bi-trash" aria-hidden="true"></i>
+									Excluir
+									<span class="visually-hidden">@etapa.Nome</span>
+								</button>
+							</form>
+						</div>
+					}
+				</div>
+
+				<p class="mb-2">
+					<span class="sc-meta">Setor: @etapa.NomeDoSetor</span>
+					<span class="sc-meta ms-2">Prazo: @etapa.PrazoEmDias dia(s)</span>
+					<span class="sc-meta ms-2">
+						Depende de:
+						@if (etapa.Dependencias.Count == 0)
+						{
+							<text>nenhuma</text>
+						}
+						else
+						{
+							@string.Join(", ", etapa.Dependencias.Select(d => nomesPorId.TryGetValue(d, out var nome) ? nome : "etapa removida"))
+						}
+					</span>
+				</p>
+
+				@if (!string.IsNullOrWhiteSpace(etapa.Instrucoes))
+				{
+					<div class="mb-2">@Markdown.Renderizar(etapa.Instrucoes)</div>
+				}
+
+				@if (etapa.Itens.Count > 0)
+				{
+					<ul class="mb-0">
+						@foreach (var item in etapa.Itens)
+						{
+							<li>@item</li>
+						}
+					</ul>
+				}
+			</li>
+		}
+	</ol>
+}
+
+@if (Model.PodeEscrever)
+{
+	<div class="sc-panel mb-3">
+		<h2 class="h6 mb-3">Gerenciar modelo</h2>
+
+		<div class="d-flex flex-wrap gap-2">
+			@if (modelo.Ativo)
+			{
+				<form method="post" asp-controller="ProcessosDoSetor" asp-action="Desativar" asp-route-slug="@slug" asp-route-id="@modelo.Id"
+					  data-confirmar="Desativar este modelo? Ele deixa de aceitar casos novos; os casos abertos continuam.">
+					<button class="btn btn-outline-secondary" type="submit">Desativar modelo</button>
+				</form>
+			}
+			else
+			{
+				<form method="post" asp-controller="ProcessosDoSetor" asp-action="Ativar" asp-route-slug="@slug" asp-route-id="@modelo.Id">
+					<button class="btn btn-outline-primary" type="submit">Ativar modelo</button>
+				</form>
+			}
+
+			<form method="post" asp-controller="ProcessosDoSetor" asp-action="Excluir" asp-route-slug="@slug" asp-route-id="@modelo.Id"
+				  data-confirmar="Excluir este modelo e todas as suas etapas? Isso não pode ser desfeito.">
+				<button class="btn btn-outline-danger" type="submit">Excluir modelo</button>
+			</form>
+		</div>
+
+		<p class="form-text mb-0 mt-2">Um modelo que já tem casos não pode ser excluído; desative-o.</p>
+	</div>
+}

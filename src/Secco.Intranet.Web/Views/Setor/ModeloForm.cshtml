@@ -1,0 +1,59 @@
+@using Secco.Intranet.Domain.Processos
+@using Secco.Intranet.Web.Models.Processos
+@model ModeloFormPaginaViewModel
+@{
+	var editando = Model.Id is not null;
+	var titulo = editando ? "Editar modelo" : "Novo modelo";
+
+	ViewData["Title"] = $"{titulo} · {Model.Setor.Nome}";
+
+	var cabecalho = new PageHeaderModel(titulo, Model.Trilho, Model.Setor.Slug);
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel mb-3">
+	<div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+	<form method="post"
+		  asp-controller="ProcessosDoSetor"
+		  asp-action="@(editando ? "Editar" : "Novo")"
+		  asp-route-slug="@Model.Setor.Slug"
+		  asp-route-id="@Model.Id">
+		<div class="row g-3">
+			<div class="col-md-8">
+				<label class="form-label" asp-for="Form.Nome">Nome</label>
+				<input class="form-control" asp-for="Form.Nome" autocomplete="off" />
+				<span class="text-danger" asp-validation-for="Form.Nome"></span>
+			</div>
+
+			<div class="col-12">
+				<label class="form-label" asp-for="Form.Descricao">Descrição</label>
+				<textarea class="form-control" asp-for="Form.Descricao" rows="3"></textarea>
+				<span class="text-danger" asp-validation-for="Form.Descricao"></span>
+			</div>
+
+			<div class="col-md-6">
+				<label class="form-label" asp-for="Form.QuemPodeAbrir">Quem pode abrir casos</label>
+				<select class="form-select" asp-for="Form.QuemPodeAbrir">
+					<option value="@QuemPodeAbrir.SetorDono" selected="@(Model.Form.QuemPodeAbrir == QuemPodeAbrir.SetorDono)">Só quem escreve neste setor</option>
+					<option value="@QuemPodeAbrir.QualquerPessoa" selected="@(Model.Form.QuemPodeAbrir == QuemPodeAbrir.QualquerPessoa)">Qualquer pessoa da intranet</option>
+				</select>
+			</div>
+		</div>
+
+		<div class="sc-form__actions">
+			<button class="btn btn-primary" type="submit">Salvar modelo</button>
+			@if (Model.Id is { } id)
+			{
+				<a class="btn btn-outline-secondary"
+				   asp-controller="ProcessosDoSetor" asp-action="Detalhe" asp-route-slug="@Model.Setor.Slug" asp-route-id="@id">Cancelar</a>
+			}
+			else
+			{
+				<a class="btn btn-outline-secondary"
+				   asp-controller="ProcessosDoSetor" asp-action="Index" asp-route-slug="@Model.Setor.Slug">Cancelar</a>
+			}
+		</div>
+	</form>
+</div>

@@ -1,0 +1,88 @@
+@using Secco.Intranet.Web.Models.Processos
+@model EtapaFormPaginaViewModel
+@{
+	var editando = Model.EtapaId is not null;
+	var titulo = editando ? "Editar etapa" : "Nova etapa";
+
+	ViewData["Title"] = $"{titulo} · {Model.ModeloNome} · {Model.Setor.Nome}";
+
+	var cabecalho = new PageHeaderModel(titulo, $"{Model.ModeloNome} · {Model.Trilho}", Model.Setor.Slug);
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel mb-3">
+	<div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+	<form method="post"
+		  asp-controller="ProcessosDoSetor"
+		  asp-action="@(editando ? "EtapaEditar" : "EtapaNova")"
+		  asp-route-slug="@Model.Setor.Slug"
+		  asp-route-id="@Model.ModeloId"
+		  asp-route-etapaId="@Model.EtapaId">
+		<div class="row g-3">
+			<div class="col-md-8">
+				<label class="form-label" asp-for="Form.Nome">Nome da etapa</label>
+				<input class="form-control" asp-for="Form.Nome" autocomplete="off" />
+				<span class="text-danger" asp-validation-for="Form.Nome"></span>
+			</div>
+
+			<div class="col-md-6">
+				<label class="form-label" asp-for="Form.SetorResponsavelId">Setor responsável</label>
+				<select class="form-select" asp-for="Form.SetorResponsavelId">
+					@foreach (var setor in Model.Setores)
+					{
+						<option value="@setor.Id" selected="@(setor.Id == Model.Form.SetorResponsavelId)">@setor.Nome</option>
+					}
+				</select>
+				<div class="form-text">Quem escreve neste setor executa a etapa.</div>
+			</div>
+
+			<div class="col-md-3">
+				<label class="form-label" asp-for="Form.PrazoEmDias">Prazo (dias)</label>
+				<input class="form-control" type="number" min="1" asp-for="Form.PrazoEmDias" autocomplete="off" />
+				<span class="text-danger" asp-validation-for="Form.PrazoEmDias"></span>
+			</div>
+
+			<div class="col-12">
+				<label class="form-label" asp-for="Form.Instrucoes">Instruções</label>
+				<textarea class="form-control" asp-for="Form.Instrucoes" rows="4"></textarea>
+				<div class="form-text">Aceita Markdown.</div>
+			</div>
+
+			<div class="col-12">
+				<label class="form-label" asp-for="Form.Itens">Itens do checklist</label>
+				<textarea class="form-control" asp-for="Form.Itens" rows="4"></textarea>
+				<div class="form-text">Um item por linha; linhas em branco são ignoradas.</div>
+			</div>
+
+			<div class="col-12">
+				<span class="form-label d-block">Depende de</span>
+				@if (Model.Anteriores.Count == 0)
+				{
+					<p class="text-body-secondary mb-0">Não há etapas anteriores: esta etapa começa junto com o caso.</p>
+				}
+				else
+				{
+					@foreach (var anterior in Model.Anteriores)
+					{
+						var campo = $"dependencia-{anterior.Id:N}";
+
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="@campo" name="Form.Dependencias" value="@anterior.Id" checked="@Model.Form.Dependencias.Contains(anterior.Id)" />
+							<label class="form-check-label" for="@campo">@anterior.Ordem. @anterior.Nome</label>
+						</div>
+					}
+
+					<div class="form-text">A etapa só começa quando todas as marcadas forem concluídas.</div>
+				}
+			</div>
+		</div>
+
+		<div class="sc-form__actions">
+			<button class="btn btn-primary" type="submit">Salvar etapa</button>
+			<a class="btn btn-outline-secondary"
+			   asp-controller="ProcessosDoSetor" asp-action="Detalhe" asp-route-slug="@Model.Setor.Slug" asp-route-id="@Model.ModeloId">Cancelar</a>
+		</div>
+	</form>
+</div>

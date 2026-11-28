@@ -1,0 +1,70 @@
+@using Secco.Intranet.Domain.Processos
+@using Secco.Intranet.Web.Models.Processos
+@model ModelosDoSetorViewModel
+@{
+	ViewData["Title"] = $"{Model.Titulo} · {Model.Setor.Nome}";
+
+	var acoes = new List<PageActionModel>();
+
+	if (Model.PodeEscrever)
+	{
+		acoes.Add(new PageActionModel(
+			"Novo modelo",
+			Url.Action("Novo", "ProcessosDoSetor", new { slug = Model.Setor.Slug })!,
+			"bi-plus-lg",
+			Primaria: true));
+	}
+
+	var cabecalho = new PageHeaderModel(Model.Titulo, Model.Trilho, Model.Setor.Slug, acoes);
+
+	var desativado = new BadgeModel("Desativado", BadgeVariante.Aviso);
+
+	var vazio = new EmptyStateModel(
+		"bi-diagram-2",
+		"Nenhum modelo de processo",
+		Model.PodeEscrever
+			? "Use \"Novo modelo\" para descrever o primeiro processo do setor."
+			: "Quando o setor cadastrar algum modelo, ele aparece aqui.");
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+@if (Model.Modelos.Count == 0)
+{
+	<partial name="_EmptyState" model="vazio" />
+}
+else
+{
+	<ul class="sc-list">
+		@foreach (var modelo in Model.Modelos)
+		{
+			<li class="sc-list__item @SetorHue.Classe(Model.Setor.Slug)">
+				<span class="sc-list__icon" aria-hidden="true"><i class="bi bi-diagram-2"></i></span>
+				<div class="sc-list__text">
+					<p class="sc-list__title">
+						<a asp-controller="ProcessosDoSetor" asp-action="Detalhe"
+						   asp-route-slug="@Model.Setor.Slug" asp-route-id="@modelo.Id">@modelo.Nome</a>
+					</p>
+					<span class="sc-list__sub">
+						<span class="sc-meta">@modelo.Etapas.Count etapa(s)</span>
+						<span class="text-body-secondary small">@(modelo.QuemPodeAbrir == QuemPodeAbrir.QualquerPessoa ? "qualquer pessoa abre" : "só o setor abre")</span>
+						@if (!modelo.Ativo)
+						{
+							<partial name="_Badge" model="desativado" />
+						}
+					</span>
+				</div>
+				@if (modelo.PodeAbrirCaso)
+				{
+					<div class="sc-list__actions">
+						<a class="btn btn-outline-primary btn-sm" href="/processos/abrir/@modelo.Id">
+							<i class="bi bi-play-circle" aria-hidden="true"></i>
+							Abrir caso
+							<span class="visually-hidden">de @modelo.Nome</span>
+						</a>
+					</div>
+				}
+			</li>
+		}
+	</ul>
+}
