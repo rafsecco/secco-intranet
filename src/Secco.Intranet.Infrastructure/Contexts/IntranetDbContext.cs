@@ -8,6 +8,7 @@ using Secco.Intranet.Domain.Processos;
 using Secco.Intranet.Domain.Publicacoes;
 using Secco.Intranet.Domain.Salas;
 using Secco.Intranet.Domain.Setores;
+using Secco.Intranet.Domain.Votacoes;
 using Secco.Intranet.Domain.Vencimentos;
 using Secco.SDK.EntityFrameworkCore;
 
@@ -92,6 +93,18 @@ public sealed class IntranetDbContext(DbContextOptions<IntranetDbContext> option
 
 	/// <summary>Anexos dos casos.</summary>
 	public DbSet<AnexoDoCaso> AnexosDosCasos => Set<AnexoDoCaso>();
+
+	/// <summary>Votações ligadas a publicações.</summary>
+	public DbSet<Votacao> Votacoes => Set<Votacao>();
+
+	/// <summary>Opções das votações.</summary>
+	public DbSet<OpcaoDaVotacao> OpcoesDasVotacoes => Set<OpcaoDaVotacao>();
+
+	/// <summary>Quem votou em cada votação, sem dizer em quê.</summary>
+	public DbSet<ParticipacaoNaVotacao> ParticipacoesNasVotacoes => Set<ParticipacaoNaVotacao>();
+
+	/// <summary>Votos nominais das votações abertas.</summary>
+	public DbSet<VotoAberto> VotosAbertos => Set<VotoAberto>();
 
 	/// <inheritdoc />
 	protected override void OnModelCreating(ModelBuilder modelBuilder)

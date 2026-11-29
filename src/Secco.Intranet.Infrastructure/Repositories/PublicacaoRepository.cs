@@ -19,16 +19,28 @@ internal sealed class PublicacaoRepository(IntranetDbContext context) : IPublica
 	public async Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
 		await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-	public async Task<PublicacaoComSetor?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-		await context.Publicacoes
-			.Where(publicacao => publicacao.Id == id)
-			.Join(
-				context.Setores,
-				publicacao => publicacao.SetorId,
-				setor => setor.Id,
-				(publicacao, setor) => new PublicacaoComSetor(publicacao, setor.Nome, setor.Slug))
+	public async Task<PublicacaoComSetor?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+	{
+		// Rastreada e com os setores do público: a edição os substitui.
+		var publicacao = await context.Publicacoes
+			.Include(p => p.SetoresDoPublico)
+			.FirstOrDefaultAsync(p => p.Id == id, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (publicacao is null)
+		{
+			return null;
+		}
+
+		var setor = await context.Setores
+			.AsNoTracking()
+			.Where(s => s.Id == publicacao.SetorId)
+			.Select(s => new { s.Nome, s.Slug })
 			.FirstOrDefaultAsync(cancellationToken)
 			.ConfigureAwait(false);
+
+		return setor is null ? null : new PublicacaoComSetor(publicacao, setor.Nome, setor.Slug);
+	}
 
 	public async Task<PagedResult<PublicacaoDto>> ListarNoMuralAsync(
 		MuralCriteria criteria,

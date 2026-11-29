@@ -16,6 +16,7 @@ using Secco.Intranet.Application.Publicacoes.Notificacao;
 using Secco.Intranet.Application.Salas;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Application.Vencimentos;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Infrastructure.Access;
 using Secco.Intranet.Infrastructure.Armazenamento;
 using Secco.Intranet.Infrastructure.Auditoria;
@@ -132,6 +133,7 @@ public static class IntranetInfrastructureExtensions
 		services.AddScoped<IReservaRepository, ReservaRepository>();
 		services.AddScoped<IModeloDeProcessoRepository, ModeloDeProcessoRepository>();
 		services.AddScoped<ICasoDeProcessoRepository, CasoDeProcessoRepository>();
+		services.AddScoped<IVotacaoRepository, VotacaoRepository>();
 
 		// Espelhamento das reservas na agenda externa: desligado sem provedor configurado.
 		services.AddAgendaExterna(configuration);

@@ -988,6 +988,33 @@ namespace Secco.Intranet.Migrations.SqlServer.Migrations
                     b.ToTable("tb_publicacoes");
                 });
 
+            modelBuilder.Entity("Secco.Intranet.Domain.Publicacoes.SetorDoPublico", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_pk_setor_do_publico");
+
+                    b.Property<Guid>("PublicacaoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_fk_publicacao");
+
+                    b.Property<Guid>("SetorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_fk_setor");
+
+                    b.HasKey("Id")
+                        .HasName("pk_setor_do_publico");
+
+                    b.HasIndex("SetorId")
+                        .HasDatabaseName("idx_setor_do_publico_id_fk_setor");
+
+                    b.HasIndex("PublicacaoId", "SetorId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_setor_do_publico_id_fk_publicacao_id_fk_setor");
+
+                    b.ToTable("tb_setor_do_publico");
+                });
+
             modelBuilder.Entity("Secco.Intranet.Domain.Salas.ConvidadoDaReserva", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1411,6 +1438,153 @@ namespace Secco.Intranet.Migrations.SqlServer.Migrations
                     b.ToTable("tb_renovacoes_de_vencimento");
                 });
 
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.OpcaoDaVotacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_pk_opcao_da_votacao");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int")
+                        .HasColumnName("nr_ordem");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("ds_texto");
+
+                    b.Property<Guid>("VotacaoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_fk_votacao");
+
+                    b.Property<int>("Votos")
+                        .HasColumnType("int")
+                        .HasColumnName("nr_votos");
+
+                    b.HasKey("Id")
+                        .HasName("pk_opcoes_das_votacoes");
+
+                    b.HasIndex("VotacaoId")
+                        .HasDatabaseName("idx_opcoes_das_votacoes_id_fk_votacao");
+
+                    b.ToTable("tb_opcoes_das_votacoes");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.ParticipacaoNaVotacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_pk_participacao_na_votacao");
+
+                    b.Property<DateTimeOffset>("Em")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("dt_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<Guid>("VotacaoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_fk_votacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_participacoes_nas_votacoes");
+
+                    b.HasIndex("VotacaoId", "UsuarioId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_participacoes_nas_votacoes_id_fk_votacao_usuario_id");
+
+                    b.ToTable("tb_participacoes_nas_votacoes");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.Votacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_pk_votacao");
+
+                    b.Property<DateTimeOffset?>("EncerraEm")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("dt_encerra_em");
+
+                    b.Property<DateTimeOffset?>("EncerradaEm")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("dt_encerrada_em");
+
+                    b.Property<bool>("MultiplaEscolha")
+                        .HasColumnType("bit")
+                        .HasColumnName("fl_multipla_escolha");
+
+                    b.Property<int>("Participantes")
+                        .HasColumnType("int")
+                        .HasColumnName("nr_participantes");
+
+                    b.Property<Guid>("PublicacaoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_fk_publicacao");
+
+                    b.Property<bool>("Secreta")
+                        .HasColumnType("bit")
+                        .HasColumnName("fl_secreta");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("nr_versao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_votacoes");
+
+                    b.HasIndex("PublicacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_votacoes_id_fk_publicacao");
+
+                    b.ToTable("tb_votacoes");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.VotoAberto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_pk_voto_aberto");
+
+                    b.Property<DateTimeOffset>("Em")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("dt_em");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("ds_nome");
+
+                    b.Property<string>("Opcoes")
+                        .IsRequired()
+                        .HasMaxLength(370)
+                        .HasColumnType("nvarchar(370)")
+                        .HasColumnName("ds_opcoes");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<Guid>("VotacaoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_fk_votacao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_votos_abertos");
+
+                    b.HasIndex("VotacaoId", "UsuarioId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_votos_abertos_id_fk_votacao_usuario_id");
+
+                    b.ToTable("tb_votos_abertos");
+                });
+
             modelBuilder.Entity("Secco.Intranet.Domain.Diretorio.PerfilColaborador", b =>
                 {
                     b.HasOne("Secco.Intranet.Domain.Setores.Setor", null)
@@ -1588,6 +1762,23 @@ namespace Secco.Intranet.Migrations.SqlServer.Migrations
                         .HasConstraintName("fk_publicacoes_setor");
                 });
 
+            modelBuilder.Entity("Secco.Intranet.Domain.Publicacoes.SetorDoPublico", b =>
+                {
+                    b.HasOne("Secco.Intranet.Domain.Publicacoes.Publicacao", null)
+                        .WithMany("SetoresDoPublico")
+                        .HasForeignKey("PublicacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_setor_do_publico_publicacao");
+
+                    b.HasOne("Secco.Intranet.Domain.Setores.Setor", null)
+                        .WithMany()
+                        .HasForeignKey("SetorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_setor_do_publico_setor");
+                });
+
             modelBuilder.Entity("Secco.Intranet.Domain.Salas.ConvidadoDaReserva", b =>
                 {
                     b.HasOne("Secco.Intranet.Domain.Salas.Reserva", null)
@@ -1638,6 +1829,46 @@ namespace Secco.Intranet.Migrations.SqlServer.Migrations
                         .HasConstraintName("fk_renovacoes_de_vencimento_item_vencimento");
                 });
 
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.OpcaoDaVotacao", b =>
+                {
+                    b.HasOne("Secco.Intranet.Domain.Votacoes.Votacao", null)
+                        .WithMany("Opcoes")
+                        .HasForeignKey("VotacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_opcoes_das_votacoes_votacao");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.ParticipacaoNaVotacao", b =>
+                {
+                    b.HasOne("Secco.Intranet.Domain.Votacoes.Votacao", null)
+                        .WithMany()
+                        .HasForeignKey("VotacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_participacoes_nas_votacoes_votacao");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.Votacao", b =>
+                {
+                    b.HasOne("Secco.Intranet.Domain.Publicacoes.Publicacao", null)
+                        .WithOne()
+                        .HasForeignKey("Secco.Intranet.Domain.Votacoes.Votacao", "PublicacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_votacoes_publicacao");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.VotoAberto", b =>
+                {
+                    b.HasOne("Secco.Intranet.Domain.Votacoes.Votacao", null)
+                        .WithMany()
+                        .HasForeignKey("VotacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_votos_abertos_votacao");
+                });
+
             modelBuilder.Entity("Secco.Intranet.Domain.Processos.CasoDeProcesso", b =>
                 {
                     b.Navigation("Anexos");
@@ -1657,9 +1888,19 @@ namespace Secco.Intranet.Migrations.SqlServer.Migrations
                     b.Navigation("Etapas");
                 });
 
+            modelBuilder.Entity("Secco.Intranet.Domain.Publicacoes.Publicacao", b =>
+                {
+                    b.Navigation("SetoresDoPublico");
+                });
+
             modelBuilder.Entity("Secco.Intranet.Domain.Salas.Reserva", b =>
                 {
                     b.Navigation("Convidados");
+                });
+
+            modelBuilder.Entity("Secco.Intranet.Domain.Votacoes.Votacao", b =>
+                {
+                    b.Navigation("Opcoes");
                 });
 #pragma warning restore 612, 618
         }

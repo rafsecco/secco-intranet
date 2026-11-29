@@ -32,9 +32,38 @@ internal sealed class PublicacaoConfiguration : IEntityTypeConfiguration<Publica
 		builder.Property(publicacao => publicacao.ImagemChaveEmbrulhada).HasMaxLength(256);
 		builder.Property(publicacao => publicacao.ImagemDescricao).HasMaxLength(Publicacao.LimiteDaDescricaoDaImagem);
 
+		// Os setores do público pertencem à publicação: vão e vêm com ela. Acesso pelo campo (propriedade somente leitura).
+		builder
+			.HasMany(publicacao => publicacao.SetoresDoPublico)
+			.WithOne()
+			.HasForeignKey(setor => setor.PublicacaoId)
+			.IsRequired()
+			.OnDelete(DeleteBehavior.Cascade);
+
+		builder.Navigation(publicacao => publicacao.SetoresDoPublico).UsePropertyAccessMode(PropertyAccessMode.Field);
+
 		builder.HasIndex(publicacao => publicacao.SetorId);
 
 		// A consulta do mural filtra por ativo e ordena por data de publicação.
 		builder.HasIndex(publicacao => new { publicacao.Ativo, publicacao.PublicadoEm });
+	}
+}
+
+/// <summary>Mapeamento de <see cref="SetorDoPublico"/>.</summary>
+internal sealed class SetorDoPublicoConfiguration : IEntityTypeConfiguration<SetorDoPublico>
+{
+	public void Configure(EntityTypeBuilder<SetorDoPublico> builder)
+	{
+		// O Id nasce no construtor: sem isto o EF trata um vínculo novo como existente e tenta um UPDATE.
+		builder.Property(setor => setor.Id).ValueGeneratedNever();
+
+		// Sem navegação: só a FK, para a convention reconhecer id_fk_setor. Setor apagado tira o vínculo, não a publicação.
+		builder
+			.HasOne<Setor>()
+			.WithMany()
+			.HasForeignKey(setor => setor.SetorId)
+			.OnDelete(DeleteBehavior.Cascade);
+
+		builder.HasIndex(setor => new { setor.PublicacaoId, setor.SetorId }).IsUnique();
 	}
 }
