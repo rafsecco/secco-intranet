@@ -5,6 +5,15 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-11-28
+
+Terceira versão marcada. Traz o motor de processos (modelos por setor com etapas, prazos, itens e
+dependências; casos com painel, avisos e contagem no menu), os recursos do setor na edição e a
+implantação dos serviços da plataforma pelas imagens publicadas. As seções de quebras listam o que
+muda para quem já roda a 0.2.0.
+
+**Antes de subir:** rodar o `migrate`, que aplica a migration `MotorDeProcessos`.
+
 ### Recursos do setor na edição
 
 A edição do setor ganha o bloco "Recursos do setor" (Documentos, Avisos, Vencimentos, Links e Processos), como na criação, marcado conforme o que está ligado. Marcar cria o item que falta na raiz do menu do setor ou religa o desligado; desmarcar desliga sem excluir, e o conteúdo volta quando o recurso é religado. Ordem, nome e itens personalizados continuam em "Itens de menu".
