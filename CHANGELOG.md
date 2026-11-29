@@ -11,6 +11,8 @@ A edição do setor ganha o bloco "Recursos do setor" (Documentos, Avisos, Venci
 
 **Correção:** o item Processos não aparecia no menu do setor; agora aponta para `/{setor}/processos`.
 
+**Processos:** marcar um item da etapa não recarrega mais a página: o item, quem marcou e o botão "Concluir etapa" se atualizam no lugar (`processos.js` nos dois temas). Sem JavaScript, o formulário de cada item continua funcionando como antes.
+
 ### Motor de processos
 
 Detalhes na [spec](docs/specs/2026-11-28-motor-de-processos-design.md).

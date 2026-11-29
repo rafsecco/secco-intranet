@@ -3,6 +3,7 @@ using Microsoft.Net.Http.Headers;
 using Secco.Intranet.Application;
 using Secco.Intranet.Application.Processos;
 using Secco.Intranet.Web.Models.Processos;
+using Secco.Intranet.Web.Hosting;
 using Secco.Intranet.Web.Processos;
 using Secco.Intranet.Web.ViewComponents;
 using Secco.SharedKernel.Results;
@@ -23,6 +24,7 @@ namespace Secco.Intranet.Web.Controllers;
 /// <param name="cancelarCaso">Cancelamento de caso.</param>
 /// <param name="comentarCaso">Comentário no caso.</param>
 /// <param name="baixarAnexo">Download de anexo.</param>
+/// <param name="formato">Formato das datas da instalação, para o "quem marcou" devolvido ao script.</param>
 /// <param name="logger">Registro de falhas na entrega do anexo.</param>
 [Route("processos")]
 public sealed class ProcessosController(
@@ -35,6 +37,7 @@ public sealed class ProcessosController(
 	CancelarCasoHandler cancelarCaso,
 	ComentarCasoHandler comentarCaso,
 	BaixarAnexoHandler baixarAnexo,
+	FormatoDeDatas formato,
 	ILogger<ProcessosController> logger) : Controller
 {
 	private const long LimiteDaRequisicao = 64L * 1024 * 1024;
@@ -145,6 +148,19 @@ public sealed class ProcessosController(
 		}
 
 		var feito = await marcarItem.HandleAsync(new MarcarItemCommand(id, etapaId, indice, marcado, quem), cancellationToken);
+
+		// O script da página marca sem recarregar: responde em JSON em vez de redirecionar.
+		if (PedidoDoScript())
+		{
+			if (feito.IsFailure)
+			{
+				return feito.Error.Type == ErrorType.NotFound
+					? NotFound()
+					: Conflict(new { erro = feito.Error.Description });
+			}
+
+			return Json(new { marcado, quem = marcado ? $"{quem.Nome}, {formato.DataEHora(DateTime.Now)}" : null });
+		}
 
 		return Voltar(feito, id, etapaId, sucesso: null);
 	}
@@ -271,6 +287,10 @@ public sealed class ProcessosController(
 	}
 
 	/// <summary>Volta à página do caso (na etapa, quando há) com o feedback; caso ou etapa inexistentes são 404.</summary>
+	// Pedido feito pelo processos.js (fetch), que espera JSON e não segue redirecionamento.
+	private bool PedidoDoScript() =>
+		string.Equals(Request.Headers["X-Requested-With"], "fetch", StringComparison.OrdinalIgnoreCase);
+
 	private IActionResult Voltar(Result feito, Guid casoId, Guid? etapaId, string? sucesso)
 	{
 		if (feito.IsFailure)

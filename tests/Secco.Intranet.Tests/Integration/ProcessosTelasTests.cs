@@ -293,6 +293,64 @@ public partial class ProcessosTelasTests(IntranetWebFactory factory) : IClassFix
 		depois.Etapas[0].Itens[0].Marcado.Should().BeFalse();
 	}
 
+	private static async Task<HttpResponseMessage> MarcarEmSegundoPlanoAsync(HttpClient client, string casoUrl, string acao, bool marcado)
+	{
+		var token = await TokenAsync(client, casoUrl);
+		using var pedido = new HttpRequestMessage(HttpMethod.Post, acao)
+		{
+			Content = Form(("marcado", marcado ? "true" : "false"), ("__RequestVerificationToken", token)),
+		};
+		pedido.Headers.Add("X-Requested-With", "fetch");
+
+		return await client.SendAsync(pedido);
+	}
+
+	[Fact]
+	public async Task MarcarItem_EmSegundoPlano_RespondeSemRedirecionar_ComQuemMarcou()
+	{
+		var casoId = await AbrirDiretoAsync("Caso marcado sem recarregar", Guid.NewGuid());
+		var casoUrl = $"/processos/casos/{casoId}";
+		var rh = CriarCliente(RoleRh);
+		var pagina = await TextoAsync(await rh.GetAsync(casoUrl));
+		var acao = Regex.Match(pagina, $"action=\"({Regex.Escape(casoUrl)}/etapas/[0-9a-f-]{{36}}/itens/0)\"").Groups[1].Value;
+
+		var resposta = await MarcarEmSegundoPlanoAsync(rh, casoUrl, acao, marcado: true);
+
+		resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+		resposta.RequestMessage!.RequestUri!.AbsolutePath.Should().Be(acao, "a resposta não redireciona para a página do caso");
+		resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
+		var json = await resposta.Content.ReadAsStringAsync();
+		json.Should().Contain("\"marcado\":true").And.Contain("\"quem\":");
+
+		var depois = await NoEscopoAsync(async sp =>
+			(await sp.GetRequiredService<ObterCasoHandler>().HandleAsync(casoId, new QuemAge(Guid.NewGuid(), "x", new HashSet<Guid> { _rh }, new HashSet<Guid>(), false))).Value);
+		depois.Etapas[0].Itens[0].Marcado.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task MarcarItem_EmSegundoPlano_Recusado_DevolveAMensagem()
+	{
+		var casoId = await AbrirDiretoAsync("Caso de outro setor em segundo plano", Guid.NewGuid());
+		var casoUrl = $"/processos/casos/{casoId}";
+		var etapaDoRh = await NoEscopoAsync(async sp =>
+			(await sp.GetRequiredService<ObterCasoHandler>().HandleAsync(casoId, new QuemAge(Guid.NewGuid(), "x", new HashSet<Guid> { _rh }, new HashSet<Guid>(), false))).Value.Etapas[0].Id);
+		var ti = CriarCliente(RoleTi);
+
+		var resposta = await MarcarEmSegundoPlanoAsync(ti, casoUrl, $"{casoUrl}/etapas/{etapaDoRh}/itens/0", marcado: true);
+
+		resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+		(await resposta.Content.ReadAsStringAsync()).Should().Contain("Esta etapa pertence a outro setor.");
+	}
+
+	[Fact]
+	public async Task Caso_ItensMarcaveis_TemOsGanchosDoScript()
+	{
+		var casoId = await AbrirDiretoAsync("Caso com ganchos", Guid.NewGuid());
+		var pagina = await TextoAsync(await CriarCliente(RoleRh).GetAsync($"/processos/casos/{casoId}"));
+
+		pagina.Should().Contain("data-processo-item").And.Contain("data-processo-pendentes").And.Contain("js/processos.js");
+	}
+
 	[Fact]
 	public async Task Concluir_ComItemDesmarcado_MostraErro()
 	{

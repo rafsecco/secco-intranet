@@ -61,6 +61,40 @@ public class ProcessosTelaTests(TelaFixture f) : IClassFixture<TelaFixture>
 	[UiTheory]
 	[InlineData("Vertical")]
 	[InlineData("Horizontal")]
+	public async Task MarcarItem_NaoRecarregaAPagina_EMostraQuemMarcou(string tema)
+	{
+		var titulo = $"Sem recarga {tema} {Guid.NewGuid():N}"[..30];
+		var pagina = await f.AbrirProcessosAsync(tema, $"/processos/abrir/{f.ModeloDeProcessoId}");
+		await pagina.GetByLabel("Título do caso").FillAsync(titulo);
+		await pagina.GetByRole(AriaRole.Button, new() { Name = "Abrir caso", Exact = true }).ClickAsync();
+		await Expect(pagina).ToHaveURLAsync(new Regex("/processos/casos/[0-9a-f-]{36}$", RegexOptions.IgnoreCase));
+
+		// Uma marca na janela some se a página recarregar.
+		await pagina.EvaluateAsync("() => { window.__semRecarga = true; }");
+		var receber = Etapa(pagina, "1. Receber");
+		var item = receber.GetByRole(AriaRole.Button, new() { Name = "Conferir documentos" });
+		var concluir = receber.GetByRole(AriaRole.Button, new() { Name = "Concluir etapa", Exact = true });
+
+		await item.ClickAsync();
+
+		await Expect(item).ToHaveAttributeAsync("aria-pressed", "true");
+		await Expect(concluir).ToBeEnabledAsync();
+		await Expect(receber.Locator("[data-processo-pendentes]")).ToBeHiddenAsync();
+		await Expect(receber.Locator("[data-processo-quem]")).ToBeVisibleAsync();
+		(await pagina.EvaluateAsync<bool>("() => window.__semRecarga === true")).Should().BeTrue("marcar não recarrega a página");
+
+		await item.ClickAsync();
+
+		await Expect(item).ToHaveAttributeAsync("aria-pressed", "false");
+		await Expect(concluir).ToBeDisabledAsync();
+		await Expect(receber.Locator("[data-processo-quem]")).ToBeHiddenAsync();
+		(await pagina.EvaluateAsync<bool>("() => window.__semRecarga === true")).Should().BeTrue();
+		f.ErrosDeScript(pagina).Should().BeEmpty();
+	}
+
+	[UiTheory]
+	[InlineData("Vertical")]
+	[InlineData("Horizontal")]
 	public async Task EditorDoModelo_SemJavaScript_CriaEtapaComDependencias(string tema)
 	{
 		var nome = $"Modelo {tema} {Guid.NewGuid():N}"[..24];

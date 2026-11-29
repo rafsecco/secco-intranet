@@ -96,7 +96,7 @@
 	{
 		var itensPendentes = etapa.Itens.Any(item => !item.Marcado);
 
-		<li class="sc-panel sc-processos__etapa is-@etapa.Estado.ToString().ToLowerInvariant()" id="etapa-@etapa.Id">
+		<li class="sc-panel sc-processos__etapa is-@etapa.Estado.ToString().ToLowerInvariant()" id="etapa-@etapa.Id" data-processo-etapa>
 			<div class="sc-processos__etapa-topo">
 				<h3 class="h6 mb-0">@(etapa.Ordem + 1). @etapa.Nome</h3>
 				<span class="sc-processos__etapa-estado">
@@ -137,7 +137,7 @@
 						<li class="sc-processos__item @(item.Marcado ? "is-marcado" : null)">
 							@if (etapa.PodeAgir)
 							{
-								<form method="post" asp-antiforgery="true" action="@casoUrl/etapas/@etapa.Id/itens/@item.Indice">
+								<form method="post" asp-antiforgery="true" action="@casoUrl/etapas/@etapa.Id/itens/@item.Indice" data-processo-item>
 									<input type="hidden" name="marcado" value="@(item.Marcado ? "false" : "true")" />
 									<button class="sc-processos__check" type="submit" aria-pressed="@(item.Marcado ? "true" : "false")">
 										<span class="sc-processos__caixa" aria-hidden="true"></span>
@@ -153,10 +153,12 @@
 									<span class="visually-hidden">@(item.Marcado ? "(marcado)" : "(não marcado)")</span>
 								</span>
 							}
-							@if (item.Marcado && item.MarcadoPorNome is not null && item.MarcadoEm is { } marcadoEm)
-							{
-								<span class="sc-meta sc-processos__quem">@item.MarcadoPorNome, @Formato.DataEHora(marcadoEm.LocalDateTime)</span>
+							@{
+								var quemMarcou = item.Marcado && item.MarcadoPorNome is not null && item.MarcadoEm is { } marcadoEm
+									? $"{item.MarcadoPorNome}, {Formato.DataEHora(marcadoEm.LocalDateTime)}"
+									: null;
 							}
+							<span class="sc-meta sc-processos__quem" data-processo-quem hidden="@(quemMarcou is null)">@quemMarcou</span>
 						</li>
 					}
 				</ul>
@@ -202,11 +204,8 @@
 					<input class="form-control mb-2" id="anexos-@etapa.Id" name="anexos" type="file" multiple />
 
 					<div class="d-flex flex-wrap align-items-center gap-2">
-						<button class="btn btn-primary" type="submit" disabled="@itensPendentes">Concluir etapa</button>
-						@if (itensPendentes)
-						{
-							<span class="form-text mt-0">Marque todos os itens para concluir.</span>
-						}
+						<button class="btn btn-primary" type="submit" disabled="@itensPendentes" data-processo-concluir>Concluir etapa</button>
+						<span class="form-text mt-0" data-processo-pendentes hidden="@(!itensPendentes)">Marque todos os itens para concluir.</span>
 					</div>
 				</form>
 			}
@@ -284,4 +283,8 @@
 			<button class="btn btn-outline-danger" type="submit">Cancelar processo</button>
 		</form>
 	</div>
+}
+
+@section Scripts {
+	<script src="~/_content/Secco.Intranet.Themes.Vertical/js/processos.js" asp-append-version="true"></script>
 }
