@@ -295,6 +295,16 @@ processos (maior risco técnico) só entra com a base já sólida.
       cada uma ([spec](specs/2026-11-28-motor-de-processos-design.md))
 - [ ] RH self-service (férias, holerites) — sobre o motor de processos desta fase (solicitação de
       férias = processo com etapas). Veio da antiga Fase 3 (Operacional) por depender do motor
+- [ ] Votação — mais uma ferramenta do dia a dia: alguém abre uma pergunta com opções fixas e cada
+      pessoa vota uma vez só. Caso que motivou (2026-11-28): a confirmação de presença na festa de
+      confraternização, hoje feita no grupo de WhatsApp com "Eu vou" e "Não poderei ir", sem garantia de
+      um voto por pessoa. Começa por brainstorm (quem abre, quem vota, se o voto é aberto ou secreto,
+      prazo, resultado parcial)
+- [ ] ⛔ "Acessar como" — o `intranet-admin` vê a intranet como outra pessoa vê (menu, setores,
+      painel de processos, pendências), para conferir permissões e suporte sem pedir a senha de
+      ninguém. Exclusivo do `intranet-admin` (ADR-0008). Depende da representação de usuário no
+      SecureGate ([secco-platform#6](https://github.com/rafsecco/secco-platform/issues/6)); entra
+      quando a plataforma publicar o recurso
 - [ ] `ItemMenu` além dos setores — a seção Setores do menu principal já vem da árvore de cada
       setor (setor = nível 0, submenus flutuantes, URL `/{setor}/{item}/…` —
       [spec](specs/2026-10-01-menu-principal-arvore-dos-setores-design.md)); falta, se um dia
