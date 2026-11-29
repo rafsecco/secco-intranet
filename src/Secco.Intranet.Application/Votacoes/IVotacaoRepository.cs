@@ -14,6 +14,12 @@ public interface IVotacaoRepository
 	/// <summary>Adiciona e grava uma votação nova.</summary>
 	Task AddAsync(Votacao votacao, CancellationToken ct = default);
 
+	/// <summary>Marca a votação nova para gravar, sem salvar: entra na mesma gravação da publicação.</summary>
+	void Adicionar(Votacao votacao);
+
+	/// <summary>Marca a votação (com opções, participações e votos nominais, por cascata) para remover.</summary>
+	void Remover(Votacao votacao);
+
 	/// <summary>Votação da publicação, rastreada para edição, com as opções; nulo se não houver.</summary>
 	Task<Votacao?> GetPorPublicacaoAsync(Guid publicacaoId, CancellationToken ct = default);
 

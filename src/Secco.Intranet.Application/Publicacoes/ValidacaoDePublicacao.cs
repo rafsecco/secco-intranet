@@ -1,3 +1,6 @@
+using Secco.Intranet.Application.Setores;
+using Secco.Intranet.Domain;
+using Secco.Intranet.Domain.Setores;
 using Secco.SharedKernel.Results;
 
 namespace Secco.Intranet.Application.Publicacoes;
@@ -50,6 +53,55 @@ internal static class ValidacaoDePublicacao
 		return expiraEm is not null && expiraEm <= publicadoEm
 			? IntranetErrors.Publicacoes.ExpiracaoInvalida
 			: null;
+	}
+
+	/// <summary>
+	/// Resolve os setores do público escolhidos. Fora de <see cref="Visibilidade.SetoresEscolhidos"/> a lista é
+	/// ignorada e o resultado é vazio. Setores repetidos contam uma vez; inexistentes, inativos ou acima do
+	/// máximo recusam.
+	/// </summary>
+	/// <param name="visibilidade">Visibilidade pedida.</param>
+	/// <param name="ids">Setores escolhidos.</param>
+	/// <param name="setorRepository">Consulta de setores.</param>
+	/// <param name="cancellationToken">Token de cancelamento.</param>
+	internal static async Task<Result<IReadOnlyList<Setor>>> ResolverSetoresDoPublicoAsync(
+		Visibilidade visibilidade,
+		IReadOnlyList<Guid>? ids,
+		ISetorRepository setorRepository,
+		CancellationToken cancellationToken)
+	{
+		if (visibilidade != Visibilidade.SetoresEscolhidos)
+		{
+			return Result.Success<IReadOnlyList<Setor>>(Array.Empty<Setor>());
+		}
+
+		var distintos = ids?.Distinct().ToList() ?? [];
+
+		if (distintos.Count == 0)
+		{
+			return IntranetErrors.Publicacoes.SetoresDoPublicoObrigatorios;
+		}
+
+		if (distintos.Count > Domain.Publicacoes.Publicacao.MaximoDeSetoresDoPublico || distintos.Contains(Guid.Empty))
+		{
+			return IntranetErrors.Publicacoes.SetoresDoPublicoInvalidos;
+		}
+
+		var setores = new List<Setor>(distintos.Count);
+
+		foreach (var id in distintos)
+		{
+			var setor = await setorRepository.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+
+			if (setor is null || !setor.Ativo)
+			{
+				return IntranetErrors.Publicacoes.SetoresDoPublicoInvalidos;
+			}
+
+			setores.Add(setor);
+		}
+
+		return Result.Success<IReadOnlyList<Setor>>(setores.AsReadOnly());
 	}
 
 	/// <summary>

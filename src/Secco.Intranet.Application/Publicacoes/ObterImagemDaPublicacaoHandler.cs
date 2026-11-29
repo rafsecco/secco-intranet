@@ -1,4 +1,3 @@
-using Secco.Intranet.Domain;
 using Secco.Intranet.Domain.Publicacoes;
 using Secco.SharedKernel.Results;
 
@@ -34,24 +33,20 @@ public sealed class ObterImagemDaPublicacaoHandler(IPublicacaoRepository reposit
 
 	/// <summary>
 	/// Quem vê a imagem de uma publicação: quem escreve no setor dono, ou, com a publicação no ar,
-	/// qualquer um se a visibilidade é Empresa, ou o leitor do setor. Compartilhada com a imagem no texto.
+	/// quem a lê pela regra do público. Compartilhada com a imagem no texto.
 	/// </summary>
-	/// <param name="publicacao">Publicação dona da imagem.</param>
-	/// <param name="setorSlug">Slug do setor dono.</param>
+	/// <param name="encontrada">Publicação com o setor dono e o público.</param>
 	/// <param name="setoresDoLeitor">Slugs dos setores do leitor.</param>
 	/// <param name="setoresComEscrita">Slugs dos setores em que o leitor escreve.</param>
 	/// <param name="exigirVisibilidade">Quando <c>false</c>, dispensa o filtro.</param>
 	internal static bool PodeVer(
-		Publicacao publicacao,
-		string setorSlug,
+		PublicacaoComSetor encontrada,
 		IReadOnlyList<string> setoresDoLeitor,
 		IReadOnlySet<string> setoresComEscrita,
 		bool exigirVisibilidade) =>
 		!exigirVisibilidade
-		|| setoresComEscrita.Contains(setorSlug, StringComparer.OrdinalIgnoreCase)
-		|| (publicacao.EstaNoAr(DateTimeOffset.UtcNow)
-			&& (publicacao.Visibilidade == Visibilidade.Empresa
-				|| setoresDoLeitor.Contains(setorSlug, StringComparer.OrdinalIgnoreCase)));
+		|| setoresComEscrita.Contains(encontrada.SetorSlug, StringComparer.OrdinalIgnoreCase)
+		|| (encontrada.Publicacao.EstaNoAr(DateTimeOffset.UtcNow) && PublicoDaPublicacao.Ve(encontrada, setoresDoLeitor));
 
 	/// <summary>Executa o caso de uso.</summary>
 	/// <param name="query">Consulta.</param>
@@ -69,8 +64,7 @@ public sealed class ObterImagemDaPublicacaoHandler(IPublicacaoRepository reposit
 			return IntranetErrors.Publicacoes.NotFound;
 		}
 
-		var pode = PodeVer(
-			publicacao, encontrada.SetorSlug, query.SetoresDoLeitor, query.SetoresComEscrita, query.ExigirVisibilidade);
+		var pode = PodeVer(encontrada, query.SetoresDoLeitor, query.SetoresComEscrita, query.ExigirVisibilidade);
 
 		return pode
 			? new ImagemGuardada(caminho, chave, ETagDeArquivo.De(caminho), ContentTypeServido)

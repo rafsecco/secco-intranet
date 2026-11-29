@@ -20,5 +20,9 @@ internal static class Projecao
 			encontrada.SetorSlug,
 			encontrada.Publicacao.CriadoPor,
 			encontrada.Publicacao.TemImagem,
-			encontrada.Publicacao.ImagemDescricao);
+			encontrada.Publicacao.ImagemDescricao)
+		{
+			SetoresDoPublico = encontrada.SetoresDoPublico ?? [],
+			VotacaoId = encontrada.VotacaoId,
+		};
 }

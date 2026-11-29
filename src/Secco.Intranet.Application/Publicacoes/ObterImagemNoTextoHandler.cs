@@ -35,7 +35,7 @@ public sealed class ObterImagemNoTextoHandler(IPublicacaoRepository repository, 
 
 		if (encontrada?.Publicacao is not { Ativo: true } publicacao
 			|| !ObterImagemDaPublicacaoHandler.PodeVer(
-				publicacao, encontrada.SetorSlug, query.SetoresDoLeitor, query.SetoresComEscrita, query.ExigirVisibilidade))
+				encontrada, query.SetoresDoLeitor, query.SetoresComEscrita, query.ExigirVisibilidade))
 		{
 			return IntranetErrors.Publicacoes.NotFound;
 		}

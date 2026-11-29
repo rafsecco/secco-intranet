@@ -29,13 +29,15 @@ public class ImagemDaPublicacaoHandlersTests
 	private PublicarPublicacaoHandler Publicador() =>
 		new(_repositorio, new SetorRepositorioFalso(), new IntranetOptions(),
 			new DiretorioFalso(), _notificador, new NotificacaoOptions(), _trilha,
-			_imagens, _arquivos, _imagensNoTexto, new LoggerCapturador<PublicarPublicacaoHandler>());
+			_imagens, _arquivos, _imagensNoTexto, new LoggerCapturador<PublicarPublicacaoHandler>(),
+			new VotacaoRepositorioFalso(), TimeProvider.System);
 
 	private EditarPublicacaoHandler Editor()
 	{
 		_arquivos.ContadorDeSalvamentos = () => _repositorio.Salvou;
 
-		return new(_repositorio, new IntranetOptions(), _trilha, _imagens, _arquivos, _imagensNoTexto, _logger);
+		return new(_repositorio, new IntranetOptions(), _trilha, _imagens, _arquivos, _imagensNoTexto, _logger,
+			new SetorRepositorioVazioFalso(), new VotacaoRepositorioFalso(), TimeProvider.System);
 	}
 
 	private static PublicarPublicacaoCommand Publicar(

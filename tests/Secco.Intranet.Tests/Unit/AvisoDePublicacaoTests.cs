@@ -105,7 +105,7 @@ public class AvisoDePublicacaoTests
 		var handler = new PublicarPublicacaoHandler(
 			new RepositorioFalso(), new SetorRepositorioFalso(), new IntranetOptions(),
 			new DiretorioFalso(usuarios), notificador, new NotificacaoOptions(),
-			new TrilhaSilenciosa(NullLogger<TrilhaSilenciosa>.Instance), new Secco.Intranet.Tests.Support.ProcessadorDeImagemFalso(), new Secco.Intranet.Tests.Support.ArquivoStoreFalso(), new Secco.Intranet.Tests.Support.ImagemNoTextoRepositorioFalso(), new Secco.Intranet.Tests.Support.LoggerCapturador<PublicarPublicacaoHandler>());
+			new TrilhaSilenciosa(NullLogger<TrilhaSilenciosa>.Instance), new Secco.Intranet.Tests.Support.ProcessadorDeImagemFalso(), new Secco.Intranet.Tests.Support.ArquivoStoreFalso(), new Secco.Intranet.Tests.Support.ImagemNoTextoRepositorioFalso(), new Secco.Intranet.Tests.Support.LoggerCapturador<PublicarPublicacaoHandler>(), new Secco.Intranet.Tests.Support.VotacaoRepositorioFalso(), TimeProvider.System);
 
 		return (handler, notificador);
 	}
@@ -281,7 +281,7 @@ public class AvisoDePublicacaoTests
 			new RepositorioFalso(), new SetorRepositorioFalso(), new IntranetOptions(),
 			new DiretorioFalso(Usuario("a@x.com", "financeiro-user")),
 			new NotificadorQueFalha(), new NotificacaoOptions(),
-			new TrilhaSilenciosa(NullLogger<TrilhaSilenciosa>.Instance), new Secco.Intranet.Tests.Support.ProcessadorDeImagemFalso(), new Secco.Intranet.Tests.Support.ArquivoStoreFalso(), new Secco.Intranet.Tests.Support.ImagemNoTextoRepositorioFalso(), new Secco.Intranet.Tests.Support.LoggerCapturador<PublicarPublicacaoHandler>());
+			new TrilhaSilenciosa(NullLogger<TrilhaSilenciosa>.Instance), new Secco.Intranet.Tests.Support.ProcessadorDeImagemFalso(), new Secco.Intranet.Tests.Support.ArquivoStoreFalso(), new Secco.Intranet.Tests.Support.ImagemNoTextoRepositorioFalso(), new Secco.Intranet.Tests.Support.LoggerCapturador<PublicarPublicacaoHandler>(), new Secco.Intranet.Tests.Support.VotacaoRepositorioFalso(), TimeProvider.System);
 
 		var resultado = await handler.HandleAsync(Comando());
 
@@ -309,7 +309,7 @@ public class AvisoDePublicacaoTests
 			new RepositorioFalso(), new SetorRepositorioFalso(), new IntranetOptions(),
 			new DiretorioFalso(Usuario("a@x.com", "financeiro-user")), notificador,
 			new NotificacaoOptions { UrlBase = "https://intranet.exemplo.com" },
-			new TrilhaSilenciosa(NullLogger<TrilhaSilenciosa>.Instance), new Secco.Intranet.Tests.Support.ProcessadorDeImagemFalso(), new Secco.Intranet.Tests.Support.ArquivoStoreFalso(), new Secco.Intranet.Tests.Support.ImagemNoTextoRepositorioFalso(), new Secco.Intranet.Tests.Support.LoggerCapturador<PublicarPublicacaoHandler>());
+			new TrilhaSilenciosa(NullLogger<TrilhaSilenciosa>.Instance), new Secco.Intranet.Tests.Support.ProcessadorDeImagemFalso(), new Secco.Intranet.Tests.Support.ArquivoStoreFalso(), new Secco.Intranet.Tests.Support.ImagemNoTextoRepositorioFalso(), new Secco.Intranet.Tests.Support.LoggerCapturador<PublicarPublicacaoHandler>(), new Secco.Intranet.Tests.Support.VotacaoRepositorioFalso(), TimeProvider.System);
 
 		var resultado = await handler.HandleAsync(Comando());
 
@@ -328,5 +328,20 @@ public class AvisoDePublicacaoTests
 		lote.Origem.Should().Be("mural");
 		lote.Tipo.Should().Be(resultado.Value.Publicacao.Id.ToString(),
 			"é o que torna o relatório de entrega uma consulta só");
+	}
+
+	[Fact]
+	public void Destinatarios_SetoresEscolhidos_SoQuemTemRoleDeAlgumEscolhido()
+	{
+		var doRh = Usuario("rh@x.com", "rh-user");
+		var doTiAdmin = Usuario("ti@x.com", "ti-admin");
+		var doDono = Usuario("fin@x.com", "financeiro-user");
+		var semSetor = Usuario("x@x.com", "outra-role");
+
+		var destinatarios = AvisoDePublicacao.Destinatarios(
+			[doRh, doTiAdmin, doDono, semSetor], Visibilidade.SetoresEscolhidos, "financeiro", null, ["rh", "ti"]);
+
+		destinatarios.Should().BeEquivalentTo([doRh, doTiAdmin],
+			"o setor dono só recebe se estiver entre os escolhidos");
 	}
 }

@@ -97,6 +97,10 @@ internal sealed class VotacaoRepository(IntranetDbContext context) : IVotacaoRep
 			.ToListAsync(ct)
 			.ConfigureAwait(false);
 
+	public void Adicionar(Votacao votacao) => context.Votacoes.Add(votacao);
+
+	public void Remover(Votacao votacao) => context.Votacoes.Remove(votacao);
+
 	public void Adicionar(ParticipacaoNaVotacao participacao) => context.ParticipacoesNasVotacoes.Add(participacao);
 
 	public void Adicionar(VotoAberto voto) => context.VotosAbertos.Add(voto);

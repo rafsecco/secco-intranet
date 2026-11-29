@@ -7,8 +7,11 @@ using Secco.Intranet.Application.Diretorio;
 using Secco.Intranet.Application.Documentos;
 using Secco.Intranet.Application.Publicacoes.Notificacao;
 using Secco.Intranet.Application.Setores;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Domain;
 using Secco.Intranet.Domain.Publicacoes;
+using Secco.Intranet.Domain.Votacoes;
+using Secco.SharedKernel.Exceptions;
 using Secco.SharedKernel.Results;
 
 namespace Secco.Intranet.Application.Publicacoes;
@@ -31,6 +34,8 @@ namespace Secco.Intranet.Application.Publicacoes;
 /// <param name="Imagem">Imagem enviada, ou nulo. O chamador fecha o fluxo.</param>
 /// <param name="ImagemDescricao">Descrição da imagem; sem imagem, é ignorada.</param>
 /// <param name="ImagensDoTexto">Arquivos das imagens do texto; o índice é o N de <c>nova-imagem:N</c>.</param>
+/// <param name="SetoresDoPublico">Setores do público; obrigatório (1 a 50) só com <see cref="Visibilidade.SetoresEscolhidos"/>, ignorado nas demais.</param>
+/// <param name="Votacao">Dados da votação; obrigatório com o tipo <see cref="TipoPublicacao.Votacao"/>, ignorado nos demais.</param>
 public sealed record PublicarPublicacaoCommand(
 	string? SetorSlug,
 	string? Titulo,
@@ -44,7 +49,20 @@ public sealed record PublicarPublicacaoCommand(
 	Guid? CriadoPorId = null,
 	ImagemEnviada? Imagem = null,
 	string? ImagemDescricao = null,
-	IReadOnlyList<ImagemEnviada>? ImagensDoTexto = null);
+	IReadOnlyList<ImagemEnviada>? ImagensDoTexto = null,
+	IReadOnlyList<Guid>? SetoresDoPublico = null,
+	DadosDaVotacao? Votacao = null);
+
+/// <summary>Dados da votação que acompanha uma publicação do tipo Votação.</summary>
+/// <param name="Opcoes">Textos das opções, de 2 a 10.</param>
+/// <param name="Secreta">Se a escolha de cada pessoa é guardada em segredo; não muda depois de criada.</param>
+/// <param name="MultiplaEscolha">Se cada pessoa pode escolher mais de uma opção.</param>
+/// <param name="EncerraEm">Prazo; nulo não encerra sozinha.</param>
+public sealed record DadosDaVotacao(
+	IReadOnlyList<string> Opcoes,
+	bool Secreta,
+	bool MultiplaEscolha,
+	DateTimeOffset? EncerraEm);
 
 /// <summary>A publicação criada e o que aconteceu com o aviso dela.</summary>
 /// <param name="Publicacao">A publicação persistida.</param>
@@ -66,6 +84,8 @@ public sealed record PublicacaoPublicadaDto(PublicacaoDto Publicacao, RelatorioD
 /// <param name="arquivos">Armazenamento cifrado.</param>
 /// <param name="imagensNoTexto">Persistência das imagens no texto.</param>
 /// <param name="logger">Log.</param>
+/// <param name="votacoes">Persistência das votações.</param>
+/// <param name="tempo">Relógio.</param>
 public sealed class PublicarPublicacaoHandler(
 	IPublicacaoRepository repository,
 	ISetorRepository setorRepository,
@@ -77,7 +97,9 @@ public sealed class PublicarPublicacaoHandler(
 	IProcessadorDeImagem imagens,
 	IArquivoStore arquivos,
 	IImagemNoTextoRepository imagensNoTexto,
-	ILogger<PublicarPublicacaoHandler> logger)
+	ILogger<PublicarPublicacaoHandler> logger,
+	IVotacaoRepository votacoes,
+	TimeProvider tempo)
 {
 	private static readonly MarkdownPipeline PipelineDeTexto = new MarkdownPipelineBuilder()
 		.DisableHtml()
@@ -121,9 +143,41 @@ public sealed class PublicarPublicacaoHandler(
 			return IntranetErrors.Setores.NotFound;
 		}
 
+		var publico = await ValidacaoDePublicacao
+			.ResolverSetoresDoPublicoAsync(command.Visibilidade, command.SetoresDoPublico, setorRepository, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (publico.IsFailure)
+		{
+			return publico.Error;
+		}
+
+		var idsDoPublico = publico.Value.Select(s => s.Id).ToList();
+
 		var nova = new Publicacao(
 			setor.Id, command.Titulo!, command.Corpo, command.Tipo, command.Visibilidade,
-			command.Prioridade, command.PublicadoEm, command.ExpiraEm, command.CriadoPor);
+			command.Prioridade, command.PublicadoEm, command.ExpiraEm, command.CriadoPor, idsDoPublico);
+
+		Votacao? votacao = null;
+
+		if (command.Tipo == TipoPublicacao.Votacao)
+		{
+			if (command.Votacao is null)
+			{
+				return IntranetErrors.Publicacoes.VotacaoSemOpcoes;
+			}
+
+			try
+			{
+				votacao = new Votacao(
+					nova.Id, command.Votacao.Opcoes, command.Votacao.Secreta, command.Votacao.MultiplaEscolha,
+					command.Votacao.EncerraEm, tempo.GetUtcNow());
+			}
+			catch (DomainInvariantException ex)
+			{
+				return IntranetErrors.Publicacoes.VotacaoInvalida(ex.Message);
+			}
+		}
 
 		var analise = ImagensDoCorpo.Analisar(
 			command.Corpo, nova.Id, new HashSet<Guid>(), command.ImagensDoTexto?.Count ?? 0);
@@ -178,7 +232,7 @@ public sealed class PublicarPublicacaoHandler(
 					{
 						nova.Editar(
 							command.Titulo!, preparado.Value.Corpo, command.Tipo, command.Visibilidade,
-							command.Prioridade, command.PublicadoEm, command.ExpiraEm);
+							command.Prioridade, command.PublicadoEm, command.ExpiraEm, idsDoPublico);
 					}
 
 					if (gravada is not null)
@@ -193,6 +247,13 @@ public sealed class PublicarPublicacaoHandler(
 						imagensNoTexto.Adicionar(imagem);
 					}
 
+					// A votação entra no contexto antes do AddAsync, que salva: publicação e votação
+					// gravam num SaveChanges só, e não sobra publicação de votação sem votação.
+					if (votacao is not null)
+					{
+						votacoes.Adicionar(votacao);
+					}
+
 					await repository.AddAsync(nova, cancellationToken).ConfigureAwait(false);
 
 					return nova;
@@ -202,7 +263,12 @@ public sealed class PublicarPublicacaoHandler(
 				logger)
 			.ConfigureAwait(false);
 
-		var dto = Projecao.De(new PublicacaoComSetor(publicacao, setor.Nome, setor.Slug));
+		var dto = Projecao.De(new PublicacaoComSetor(
+			publicacao,
+			setor.Nome,
+			setor.Slug,
+			[.. publico.Value.Select(s => new SetorDoPublicoDto(s.Id, s.Nome, s.Slug))],
+			votacao?.Id));
 
 		await trilha
 			.RegistrarAsync(
@@ -243,7 +309,11 @@ public sealed class PublicarPublicacaoHandler(
 		var usuarios = await diretorio.ListarDoTenantAtualAsync(cancellationToken).ConfigureAwait(false);
 
 		var destinatarios = AvisoDePublicacao.Destinatarios(
-			usuarios, publicacao.Visibilidade, publicacao.SetorSlug, autorId);
+			usuarios,
+			publicacao.Visibilidade,
+			publicacao.SetorSlug,
+			autorId,
+			publicacao.SetoresDoPublico.Select(s => s.Slug).ToList());
 
 		var (validos, semEmail) = AvisoDePublicacao.Particionar(destinatarios, canais);
 

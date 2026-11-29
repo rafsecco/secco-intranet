@@ -25,14 +25,14 @@ public class ImagensDoCorpoTests
 	private PublicarPublicacaoHandler Publicador() =>
 		new(_repositorio, new SetorRepositorioFalso(), new IntranetOptions(), new DiretorioVazio(), new NotificadorMudo(),
 			new NotificacaoOptions(), _trilha, _processador, _arquivos, _imagens,
-			new LoggerCapturador<PublicarPublicacaoHandler>());
+			new LoggerCapturador<PublicarPublicacaoHandler>(), new VotacaoRepositorioFalso(), TimeProvider.System);
 
 	private EditarPublicacaoHandler Editor()
 	{
 		_arquivos.ContadorDeSalvamentos = () => _repositorio.Salvou;
 
 		return new(_repositorio, new IntranetOptions(), _trilha, _processador, _arquivos, _imagens,
-			new LoggerCapturador<EditarPublicacaoHandler>());
+			new LoggerCapturador<EditarPublicacaoHandler>(), new SetorRepositorioVazioFalso(), new VotacaoRepositorioFalso(), TimeProvider.System);
 	}
 
 	private static ImagemEnviada Upload() => new(new MemoryStream([9, 9]));

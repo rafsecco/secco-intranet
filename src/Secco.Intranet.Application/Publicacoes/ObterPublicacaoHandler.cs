@@ -1,4 +1,3 @@
-using Secco.Intranet.Domain;
 using Secco.SharedKernel.Results;
 
 namespace Secco.Intranet.Application.Publicacoes;
@@ -35,9 +34,7 @@ public sealed class ObterPublicacaoHandler(IPublicacaoRepository repository)
 			return IntranetErrors.Publicacoes.NotFound;
 		}
 
-		var visivel = !query.ExigirVisibilidade
-			|| encontrada.Publicacao.Visibilidade == Visibilidade.Empresa
-			|| query.SetoresDoLeitor.Contains(encontrada.SetorSlug, StringComparer.OrdinalIgnoreCase);
+		var visivel = !query.ExigirVisibilidade || PublicoDaPublicacao.Ve(encontrada, query.SetoresDoLeitor);
 
 		return visivel
 			? Projecao.De(encontrada)

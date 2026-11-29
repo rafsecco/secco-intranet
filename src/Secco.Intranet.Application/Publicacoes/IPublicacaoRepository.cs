@@ -7,7 +7,14 @@ namespace Secco.Intranet.Application.Publicacoes;
 /// <param name="Publicacao">Entidade rastreada.</param>
 /// <param name="SetorNome">Nome do setor dono.</param>
 /// <param name="SetorSlug">Slug do setor dono.</param>
-public sealed record PublicacaoComSetor(Publicacao Publicacao, string SetorNome, string SetorSlug);
+/// <param name="SetoresDoPublico">Setores do público, com nome e slug; nulo equivale a vazio.</param>
+/// <param name="VotacaoId">Votação da publicação, quando houver.</param>
+public sealed record PublicacaoComSetor(
+	Publicacao Publicacao,
+	string SetorNome,
+	string SetorSlug,
+	IReadOnlyList<SetorDoPublicoDto>? SetoresDoPublico = null,
+	Guid? VotacaoId = null);
 
 /// <summary>Critérios da consulta do mural.</summary>
 /// <param name="Agora">Instante que define o que está no ar.</param>

@@ -239,6 +239,42 @@ public static class IntranetErrors
 		/// </summary>
 		public static readonly Error NotFound =
 			Error.NotFound("Intranet.Publicacao.NotFound", "Publicação não encontrada.");
+
+		/// <summary>Visibilidade por setores escolhidos sem nenhum setor.</summary>
+		public static readonly Error SetoresDoPublicoObrigatorios =
+			Error.Validation(
+				"Intranet.Publicacao.SetoresDoPublicoObrigatorios",
+				"Escolha pelo menos um setor para o público.");
+
+		/// <summary>Setor escolhido inexistente, inativo, repetido ou além do limite.</summary>
+		public static readonly Error SetoresDoPublicoInvalidos =
+			Error.Validation(
+				"Intranet.Publicacao.SetoresDoPublicoInvalidos",
+				"Algum setor escolhido para o público não existe ou está inativo.");
+
+		/// <summary>Publicação do tipo Votação sem os dados da votação.</summary>
+		public static readonly Error VotacaoSemOpcoes =
+			Error.Validation(
+				"Intranet.Publicacao.VotacaoSemOpcoes",
+				"Uma votação exige opções: informe de 2 a 10.");
+
+		/// <summary>Dados da votação recusados pelo domínio; a descrição é a explicação dele.</summary>
+		public static Error VotacaoInvalida(string mensagem) =>
+			Error.Validation("Intranet.Publicacao.VotacaoInvalida", mensagem);
+	}
+
+	/// <summary>Erros do recurso Votação.</summary>
+	public static class Votacoes
+	{
+		/// <summary>Edição de opções, escolha múltipla ou tipo de uma votação que já recebeu votos.</summary>
+		public static readonly Error JaTemVotos =
+			Error.Validation("Intranet.Votacao.JaTemVotos", "Esta votação já tem votos: só o prazo pode mudar.");
+
+		/// <summary>Tentativa de trocar entre votação aberta e secreta depois de criada.</summary>
+		public static readonly Error TipoNaoMuda =
+			Error.Validation(
+				"Intranet.Votacao.TipoNaoMuda",
+				"O tipo da votação (aberta ou secreta) não muda depois de criada.");
 	}
 
 	/// <summary>Erros do recurso Inventário.</summary>

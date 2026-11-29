@@ -20,13 +20,19 @@ internal static class AvisoDePublicacao
 	/// <param name="visibilidade">Visibilidade da publicação.</param>
 	/// <param name="setorSlug">Slug do setor dono.</param>
 	/// <param name="autorId">Quem publicou; sai da lista.</param>
+	/// <param name="slugsEscolhidos">
+	/// Setores escolhidos; com <see cref="Visibilidade.SetoresEscolhidos"/> eles substituem o setor dono
+	/// como público (o dono só recebe se estiver entre eles).
+	/// </param>
 	internal static IReadOnlyList<UsuarioDoTenant> Destinatarios(
 		IReadOnlyList<UsuarioDoTenant> usuarios,
 		Visibilidade visibilidade,
 		string setorSlug,
-		Guid? autorId)
+		Guid? autorId,
+		IReadOnlyCollection<string>? slugsEscolhidos = null)
 	{
-		var roles = new[] { $"{setorSlug}-admin", $"{setorSlug}-user" };
+		var slugs = visibilidade == Visibilidade.SetoresEscolhidos ? slugsEscolhidos ?? [] : [setorSlug];
+		var roles = slugs.SelectMany(slug => new[] { $"{slug}-admin", $"{slug}-user" }).ToList();
 
 		return usuarios
 			.Where(usuario => autorId is null || usuario.Id != autorId)

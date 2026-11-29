@@ -3,8 +3,12 @@ using Microsoft.Extensions.Logging;
 using Secco.Intranet.Application.Auditoria;
 using Secco.Intranet.Application.Diretorio;
 using Secco.Intranet.Application.Documentos;
+using Secco.Intranet.Application.Setores;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Domain;
 using Secco.Intranet.Domain.Publicacoes;
+using Secco.Intranet.Domain.Votacoes;
+using Secco.SharedKernel.Exceptions;
 using Secco.SharedKernel.Results;
 
 namespace Secco.Intranet.Application.Publicacoes;
@@ -26,6 +30,8 @@ namespace Secco.Intranet.Application.Publicacoes;
 /// </param>
 /// <param name="RemoverImagem">Tira a imagem atual. Ignorado quando há <paramref name="Imagem"/>.</param>
 /// <param name="ImagensDoTexto">Arquivos das imagens novas do texto; o índice é o N de <c>nova-imagem:N</c>.</param>
+/// <param name="SetoresDoPublico">Novo público; obrigatório (1 a 50) só com <see cref="Visibilidade.SetoresEscolhidos"/>, ignorado nas demais.</param>
+/// <param name="Votacao">Dados da votação; obrigatório com o tipo <see cref="TipoPublicacao.Votacao"/>, ignorado nos demais.</param>
 public sealed record EditarPublicacaoCommand(
 	Guid PublicacaoId,
 	IReadOnlySet<string> SetoresAdministrados,
@@ -40,7 +46,9 @@ public sealed record EditarPublicacaoCommand(
 	ImagemEnviada? Imagem = null,
 	string? ImagemDescricao = null,
 	bool RemoverImagem = false,
-	IReadOnlyList<ImagemEnviada>? ImagensDoTexto = null);
+	IReadOnlyList<ImagemEnviada>? ImagensDoTexto = null,
+	IReadOnlyList<Guid>? SetoresDoPublico = null,
+	DadosDaVotacao? Votacao = null);
 
 /// <summary>Altera conteúdo e agendamento de uma publicação existente.</summary>
 /// <param name="repository">Persistência de publicações.</param>
@@ -50,6 +58,9 @@ public sealed record EditarPublicacaoCommand(
 /// <param name="arquivos">Armazenamento cifrado.</param>
 /// <param name="imagensNoTexto">Persistência das imagens no texto.</param>
 /// <param name="logger">Log.</param>
+/// <param name="setorRepository">Consulta de setores.</param>
+/// <param name="votacoes">Persistência das votações.</param>
+/// <param name="tempo">Relógio.</param>
 public sealed class EditarPublicacaoHandler(
 	IPublicacaoRepository repository,
 	IntranetOptions limites,
@@ -57,8 +68,13 @@ public sealed class EditarPublicacaoHandler(
 	IProcessadorDeImagem imagens,
 	IArquivoStore arquivos,
 	IImagemNoTextoRepository imagensNoTexto,
-	ILogger<EditarPublicacaoHandler> logger)
+	ILogger<EditarPublicacaoHandler> logger,
+	ISetorRepository setorRepository,
+	IVotacaoRepository votacoes,
+	TimeProvider tempo)
 {
+	private sealed record AjusteDaVotacao(Votacao? Nova, Votacao? Remover, Guid? VotacaoId);
+
 	/// <summary>Executa o caso de uso.</summary>
 	/// <param name="command">Pedido.</param>
 	/// <param name="cancellationToken">Token de cancelamento.</param>
@@ -92,6 +108,24 @@ public sealed class EditarPublicacaoHandler(
 		}
 
 		var publicacao = encontrada.Publicacao;
+
+		var publico = await ValidacaoDePublicacao
+			.ResolverSetoresDoPublicoAsync(command.Visibilidade, command.SetoresDoPublico, setorRepository, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (publico.IsFailure)
+		{
+			return publico.Error;
+		}
+
+		var idsDoPublico = publico.Value.Select(s => s.Id).ToList();
+
+		var ajuste = await AjustarVotacaoAsync(publicacao, command, cancellationToken).ConfigureAwait(false);
+
+		if (ajuste.IsFailure)
+		{
+			return ajuste.Error;
+		}
 
 		var existentes = await imagensNoTexto
 			.ListarDaPublicacaoAsync(publicacao.Id, cancellationToken)
@@ -150,7 +184,7 @@ public sealed class EditarPublicacaoHandler(
 				{
 					publicacao.Editar(
 						command.Titulo!, preparado.Value.Corpo, command.Tipo, command.Visibilidade,
-						command.Prioridade, command.PublicadoEm, command.ExpiraEm);
+						command.Prioridade, command.PublicadoEm, command.ExpiraEm, idsDoPublico);
 
 					string? removida = null;
 					var resultado = "manter";
@@ -178,6 +212,16 @@ public sealed class EditarPublicacaoHandler(
 					foreach (var imagem in obsoletas)
 					{
 						imagensNoTexto.Remover(imagem);
+					}
+
+					if (ajuste.Value.Nova is not null)
+					{
+						votacoes.Adicionar(ajuste.Value.Nova);
+					}
+
+					if (ajuste.Value.Remover is not null)
+					{
+						votacoes.Remover(ajuste.Value.Remover);
 					}
 
 					await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -216,6 +260,92 @@ public sealed class EditarPublicacaoHandler(
 				cancellationToken)
 			.ConfigureAwait(false);
 
-		return Projecao.De(encontrada);
+		return Projecao.De(encontrada with
+		{
+			SetoresDoPublico = [.. publico.Value.Select(s => new SetorDoPublicoDto(s.Id, s.Nome, s.Slug))],
+			VotacaoId = ajuste.Value.VotacaoId,
+		});
+	}
+
+	/// <summary>
+	/// Aplica à votação o que a edição pede, sem gravar. Com votos, só o prazo muda; o tipo (aberta ou
+	/// secreta) nunca muda depois de criada; sem votos, opções e escolha múltipla também podem mudar.
+	/// </summary>
+	private async Task<Result<AjusteDaVotacao>> AjustarVotacaoAsync(
+		Publicacao publicacao,
+		EditarPublicacaoCommand command,
+		CancellationToken cancellationToken)
+	{
+		var eraVotacao = publicacao.Tipo == TipoPublicacao.Votacao;
+		var seraVotacao = command.Tipo == TipoPublicacao.Votacao;
+
+		if (!eraVotacao && !seraVotacao)
+		{
+			return new AjusteDaVotacao(null, null, null);
+		}
+
+		var atual = eraVotacao
+			? await votacoes.GetPorPublicacaoAsync(publicacao.Id, cancellationToken).ConfigureAwait(false)
+			: null;
+
+		if (!seraVotacao)
+		{
+			if (atual is null)
+			{
+				return new AjusteDaVotacao(null, null, null);
+			}
+
+			// Sem votos a votação sai junto; com votos, trocar o tipo apagaria o que as pessoas votaram.
+			return atual.TemVotos
+				? IntranetErrors.Votacoes.JaTemVotos
+				: new AjusteDaVotacao(null, atual, null);
+		}
+
+		var dados = command.Votacao;
+
+		if (dados is null)
+		{
+			return IntranetErrors.Publicacoes.VotacaoSemOpcoes;
+		}
+
+		try
+		{
+			if (atual is null)
+			{
+				var nova = new Votacao(
+					publicacao.Id, dados.Opcoes, dados.Secreta, dados.MultiplaEscolha, dados.EncerraEm, tempo.GetUtcNow());
+
+				return new AjusteDaVotacao(nova, null, nova.Id);
+			}
+
+			if (atual.Secreta != dados.Secreta)
+			{
+				return IntranetErrors.Votacoes.TipoNaoMuda;
+			}
+
+			var opcoesMudaram = !atual.Opcoes.Select(o => o.Texto)
+				.SequenceEqual(dados.Opcoes.Select(o => o?.Trim() ?? string.Empty), StringComparer.Ordinal);
+
+			if (opcoesMudaram || atual.MultiplaEscolha != dados.MultiplaEscolha)
+			{
+				if (atual.TemVotos)
+				{
+					return IntranetErrors.Votacoes.JaTemVotos;
+				}
+
+				atual.TrocarOpcoes(dados.Opcoes, dados.MultiplaEscolha);
+			}
+
+			if (atual.EncerraEm != dados.EncerraEm)
+			{
+				atual.MudarPrazo(dados.EncerraEm, tempo.GetUtcNow());
+			}
+
+			return new AjusteDaVotacao(null, null, atual.Id);
+		}
+		catch (DomainInvariantException ex)
+		{
+			return IntranetErrors.Publicacoes.VotacaoInvalida(ex.Message);
+		}
 	}
 }
