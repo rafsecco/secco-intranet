@@ -624,6 +624,7 @@ html.sc-js .sc-nav__sub.is-open {
 // --- Abas ------------------------------------------------------------------
 .sc-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: .25rem;
   margin-bottom: 1.25rem;
   border-bottom: 1px solid var(--sc-border);

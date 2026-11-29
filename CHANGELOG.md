@@ -5,6 +5,28 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+### Votação
+
+Detalhes na [spec](docs/specs/2026-11-29-votacao-design.md).
+
+Quem escreve no setor publica, na aba Avisos, uma publicação do tipo Votação: a pergunta, de 2 a 10 opções, votação aberta (quem organiza vê os nomes) ou secreta (só os números ficam guardados, sem ligação entre pessoa e opção), uma escolha ou várias, e prazo opcional. O público é a empresa, o setor ou setores escolhidos. Cada pessoa vota no cartão do Mural (aba "Votações") ou na página da publicação; na aberta pode trocar o voto até o encerramento, e na secreta o voto não muda. Quem organiza abre o resultado em `/publicacoes/{id}/resultado`, encerra a votação na hora ou muda o prazo.
+
+**Banco:** rodar o `migrate` antes de subir a versão (migration `Votacoes`, gerada em 2026-11-29; tabelas `tb_votacoes`, `tb_opcoes_das_votacoes`, `tb_participacoes_nas_votacoes`, `tb_votos_abertos` e `tb_setor_do_publico`).
+
+**Correção:** as abas do Mural (`sc-tabs`) passam a quebrar linha no celular; com a aba nova, a página rolava na horizontal a 375 px.
+
+### Quebras — Votação
+
+**Enums:** `Visibilidade.SetoresEscolhidos` (valor 2) e `TipoPublicacao.Votacao` (valor 3) são novos. `Documento` não suporta `SetoresEscolhidos` e lança `DomainInvariantException` ao criar ou editar com ele; um `switch` sobre os enums num fork precisa tratar os valores novos.
+
+**Comandos:** `PublicarPublicacaoCommand` e `EditarPublicacaoCommand` ganharam, no fim, os parâmetros opcionais `SetoresDoPublico` (`IReadOnlyList<Guid>?`) e `Votacao` (`DadosDaVotacao?`). Quem os constrói por posição não quebra; quem os desconstrói precisa conferir.
+
+**Construtores:** `PublicarPublicacaoHandler` ganhou `IVotacaoRepository` e `TimeProvider`; `EditarPublicacaoHandler` ganhou `ISetorRepository`, `IVotacaoRepository` e `TimeProvider`; `SetorController` ganhou `SearchSetoresHandler`, `ObterResultadoDaVotacaoHandler` e `EleitorDaRequisicao`. Quem os cria à mão (testes de fork) precisa passar os novos.
+
+**Contratos:** `PublicacaoDto` ganhou as propriedades de inicialização `SetoresDoPublico` e `VotacaoId`; `PublicacaoComSetor` ganhou `SetoresDoPublico` e `VotacaoId` (opcionais, no fim); `IPublicacaoRepository` ganhou `TentarGravarAsync`, que um repositório próprio precisa implementar; `PublicacaoViewModel` ganhou `Votacao` e `PodeOrganizar` (opcionais, no fim).
+
+**Tema próprio (fork):** os temas passam a usar as classes `sc-votacao*` (cartão, formulário e resultado, com as barras em `sc-votacao__barra--N`, passos de 10, sem `style`) e o script `votacao.js` (mostra os campos de votação e a lista de setores conforme o tipo e a visibilidade; sem ele tudo fica visível). Um tema que não as estilize mostra as telas sem estilo. As abas do Mural ganharam `flex-wrap` em `.sc-tabs`.
+
 ## [0.3.0] - 2026-11-28
 
 Terceira versão marcada. Traz o motor de processos (modelos por setor com etapas, prazos, itens e

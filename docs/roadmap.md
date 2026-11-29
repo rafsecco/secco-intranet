@@ -295,9 +295,11 @@ processos (maior risco técnico) só entra com a base já sólida.
       cada uma ([spec](specs/2026-11-28-motor-de-processos-design.md))
 - [ ] RH self-service (férias, holerites) — sobre o motor de processos desta fase (solicitação de
       férias = processo com etapas). Veio da antiga Fase 3 (Operacional) por depender do motor
-- [ ] Votação — mais uma ferramenta do dia a dia, parecida com a enquete do WhatsApp: alguém abre uma
-      pergunta com opções fixas e cada pessoa vota uma vez só. Começa por brainstorm (quem abre, quem
-      vota, se o voto é aberto ou secreto, prazo, resultado parcial)
+- [x] Votação — mais uma ferramenta do dia a dia, parecida com a enquete do WhatsApp: quem escreve
+      no setor publica uma pergunta com opções fixas (aberta ou secreta, uma escolha ou várias, com
+      prazo) para a empresa, o setor ou setores escolhidos, e cada pessoa vota no Mural; quem organiza
+      vê o resultado, encerra e muda o prazo (2026-11-29;
+      [spec](specs/2026-11-29-votacao-design.md), [plano](plans/2026-11-29-votacao.md))
 - [ ] ⛔ "Acessar como" — o `intranet-admin` vê a intranet como outra pessoa vê (menu, setores,
       painel de processos, pendências), para conferir permissões e suporte sem pedir a senha de
       ninguém. Exclusivo do `intranet-admin` (ADR-0008). Depende da representação de usuário no

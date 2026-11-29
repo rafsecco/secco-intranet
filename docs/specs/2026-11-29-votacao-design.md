@@ -1,6 +1,6 @@
 # Votação — design
 
-**Estado:** aprovado em 2026-11-29; aguardando implementação.
+**Estado:** entregue em 2026-11-29.
 
 Mais uma ferramenta do dia a dia, prevista no [roadmap](../roadmap.md) (Fase 3).
 

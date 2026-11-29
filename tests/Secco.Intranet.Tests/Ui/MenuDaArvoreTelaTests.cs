@@ -9,10 +9,13 @@ using Secco.Intranet.Application.Acesso;
 using Secco.Intranet.Application.Diretorio;
 using Secco.Intranet.Application.Menu;
 using Secco.Intranet.Application.Processos;
+using Secco.Intranet.Application.Publicacoes;
 using Secco.Intranet.Application.Salas;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Domain.Menu;
+using Secco.Intranet.Domain;
 using Secco.Intranet.Domain.Processos;
+using Secco.Intranet.Domain.Publicacoes;
 using Secco.Intranet.Tests.Integration;
 using Secco.Intranet.Tests.Integration.TestAuthentication;
 using Secco.Intranet.Tests.Support;
@@ -140,6 +143,21 @@ public sealed class TelaFixture : IAsyncLifetime
 	/// <summary>Título do caso aberto do cenário.</summary>
 	public string TituloDoCasoAberto => $"Caso {Slug}";
 
+	/// <summary>Id da votação aberta do cenário (pública para a empresa; só os testes que não votam a usam).</summary>
+	public Guid VotacaoAbertaId { get; private set; }
+
+	/// <summary>Título da votação aberta do cenário.</summary>
+	public string TituloDaVotacaoAberta => $"Votação aberta {Slug}";
+
+	/// <summary>Id da votação secreta do cenário (pública para a empresa).</summary>
+	public Guid VotacaoSecretaId { get; private set; }
+
+	/// <summary>Título da votação secreta do cenário.</summary>
+	public string TituloDaVotacaoSecreta => $"Votação secreta {Slug}";
+
+	/// <summary>Opções das votações do cenário, na ordem em que aparecem.</summary>
+	public static IReadOnlyList<string> OpcoesDeVotacao { get; } = ["Segunda", "Terça", "Quarta"];
+
 	/// <summary>Tenant das requisições do navegador.</summary>
 	public Guid Tenant => _fabrica.TenantAlfa;
 
@@ -158,6 +176,8 @@ public sealed class TelaFixture : IAsyncLifetime
 		await CriarOrganogramaAsync();
 		await CriarSalasAsync();
 		await CriarProcessosAsync();
+		(VotacaoAbertaId, _) = await NovaVotacaoAsync(secreta: false, TituloDaVotacaoAberta);
+		(VotacaoSecretaId, _) = await NovaVotacaoAsync(secreta: true, TituloDaVotacaoSecreta);
 		_fabrica.ResolvedorDePermissoes = new PermissionResolverDeTeste()
 			.ComPermissao(PerfilDoVisitante, IntranetPermissoes.Setor.Read(Slug))
 			.ComPermissao("diretorio-user", IntranetPermissoes.Diretorio.Read)
@@ -216,6 +236,31 @@ public sealed class TelaFixture : IAsyncLifetime
 	/// <summary>Abre um caminho das telas de processos como alguém que lê e escreve nos dois setores do cenário, medindo a CSP.</summary>
 	public Task<IPage> AbrirProcessosAsync(string tema, string caminho, int largura = 1280, int altura = 800, bool javaScript = true) =>
 		AbrirComoAsync(tema, caminho, largura, altura, javaScript, PerfilDeProcessos, UsuarioDeProcessos);
+
+	/// <summary>
+	/// Abre um caminho do Mural e das votações como uma pessoa nova (um id por página, para que o voto de um
+	/// teste não atrapalhe o de outro), que lê e escreve no setor dono das votações, medindo a CSP.
+	/// </summary>
+	public Task<IPage> AbrirMuralAsync(string tema, string caminho, int largura = 1280, int altura = 800, bool javaScript = true) =>
+		AbrirComoAsync(tema, caminho, largura, altura, javaScript, PerfilDeProcessos, Guid.NewGuid());
+
+	/// <summary>Publica uma votação nova para a empresa, no setor de RH, e devolve o id e o título.</summary>
+	public async Task<(Guid Id, string Titulo)> NovaVotacaoAsync(bool secreta, string? titulo = null)
+	{
+		titulo ??= $"Votação {Guid.NewGuid():N}"[..20];
+
+		using var escopo = _fabrica.Services.CreateScope();
+		escopo.ServiceProvider.SetTenant(_fabrica.TenantAlfa);
+
+		var publicada = await escopo.ServiceProvider.GetRequiredService<PublicarPublicacaoHandler>().HandleAsync(
+			new PublicarPublicacaoCommand(
+				SlugDoSetorRh, titulo, "Qual o melhor dia para a reunião?", TipoPublicacao.Votacao, Visibilidade.Empresa,
+				PrioridadePublicacao.Normal, DateTimeOffset.UtcNow.AddMinutes(-2), null, "teste",
+				Votacao: new DadosDaVotacao(OpcoesDeVotacao, secreta, false, DateTimeOffset.UtcNow.AddDays(3))));
+		publicada.IsSuccess.Should().BeTrue();
+
+		return (publicada.Value.Publicacao.Id, titulo);
+	}
 
 	private async Task<IPage> AbrirComoAsync(string tema, string caminho, int largura, int altura, bool javaScript, string perfil, Guid usuario)
 	{
