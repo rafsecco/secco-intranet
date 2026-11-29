@@ -19,6 +19,20 @@ internal sealed class PublicacaoRepository(IntranetDbContext context) : IPublica
 	public async Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
 		await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+	public async Task<bool> TentarGravarAsync(CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+			return true;
+		}
+		catch (DbUpdateConcurrencyException)
+		{
+			return false;
+		}
+	}
+
 	public async Task<PublicacaoComSetor?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
 		// Rastreada e com os setores do público: a edição os substitui.

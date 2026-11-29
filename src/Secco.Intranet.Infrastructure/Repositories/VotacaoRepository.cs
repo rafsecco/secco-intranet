@@ -97,6 +97,24 @@ internal sealed class VotacaoRepository(IntranetDbContext context) : IVotacaoRep
 			.ToListAsync(ct)
 			.ConfigureAwait(false);
 
+	public async Task<IReadOnlyDictionary<Guid, VotoAberto>> VotosAbertosDoUsuarioAsync(Guid usuarioId, IReadOnlyCollection<Guid> votacoes, CancellationToken ct = default)
+	{
+		if (votacoes.Count == 0)
+		{
+			return new Dictionary<Guid, VotoAberto>();
+		}
+
+		var ids = votacoes.ToArray();
+
+		var votos = await context.VotosAbertos
+			.AsNoTracking()
+			.Where(v => v.UsuarioId == usuarioId && ids.Contains(v.VotacaoId))
+			.ToListAsync(ct)
+			.ConfigureAwait(false);
+
+		return votos.ToDictionary(v => v.VotacaoId);
+	}
+
 	public void Adicionar(Votacao votacao) => context.Votacoes.Add(votacao);
 
 	public void Remover(Votacao votacao) => context.Votacoes.Remove(votacao);
@@ -106,6 +124,21 @@ internal sealed class VotacaoRepository(IntranetDbContext context) : IVotacaoRep
 	public void Adicionar(VotoAberto voto) => context.VotosAbertos.Add(voto);
 
 	public void Remover(VotoAberto voto) => context.VotosAbertos.Remove(voto);
+
+	public async Task<bool> TentarGravarAsync(CancellationToken ct = default)
+	{
+		try
+		{
+			await context.SaveChangesAsync(ct).ConfigureAwait(false);
+
+			return true;
+		}
+		catch (DbUpdateException)
+		{
+			// Índice único da participação (corrida que escapou da trava) ou token de versão.
+			return false;
+		}
+	}
 
 	public async Task SaveChangesAsync(CancellationToken ct = default) =>
 		await context.SaveChangesAsync(ct).ConfigureAwait(false);

@@ -23,6 +23,13 @@ public class PublicacaoAutorizacaoTests
 		public Task AddAsync(Publicacao publicacao, CancellationToken cancellationToken = default) =>
 			Task.CompletedTask;
 
+		public async Task<bool> TentarGravarAsync(CancellationToken cancellationToken = default)
+		{
+			await SaveChangesAsync(cancellationToken);
+
+			return true;
+		}
+
 		public Task SaveChangesAsync(CancellationToken cancellationToken = default)
 		{
 			Gravou = true;

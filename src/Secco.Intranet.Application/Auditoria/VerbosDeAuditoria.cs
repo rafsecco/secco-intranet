@@ -206,6 +206,15 @@ public static class VerbosDeAuditoria
 	/// todo relatório: o <c>RecursoId</c> diz qual foi.
 	/// </summary>
 	public const string ExportacaoGerar = "exportacao.gerar";
+
+	/// <summary>Voto dado ou trocado. A trilha guarda só a votação: nunca a opção escolhida.</summary>
+	public const string VotacaoVotar = "votacao.votar";
+
+	/// <summary>Votação encerrada à mão.</summary>
+	public const string VotacaoEncerrar = "votacao.encerrar";
+
+	/// <summary>Prazo da votação alterado.</summary>
+	public const string VotacaoPrazo = "votacao.prazo";
 }
 
 /// <summary>Tipos de recurso da trilha.</summary>
@@ -213,6 +222,9 @@ public static class RecursosDeAuditoria
 {
 	/// <summary>Publicação do mural.</summary>
 	public const string Publicacao = "publicacao";
+
+	/// <summary>Votação de uma publicação.</summary>
+	public const string Votacao = "votacao";
 
 	/// <summary>Documento de setor.</summary>
 	public const string Documento = "documento";

@@ -38,6 +38,9 @@ public interface IVotacaoRepository
 	/// <summary>Votos nominais da votação aberta.</summary>
 	Task<IReadOnlyList<VotoAberto>> VotosAbertosAsync(Guid votacaoId, CancellationToken ct = default);
 
+	/// <summary>Votos nominais do usuário nas votações informadas, sem rastrear, indexados pelo id da votação (uma consulta só).</summary>
+	Task<IReadOnlyDictionary<Guid, VotoAberto>> VotosAbertosDoUsuarioAsync(Guid usuarioId, IReadOnlyCollection<Guid> votacoes, CancellationToken ct = default);
+
 	/// <summary>Marca a participação para gravar.</summary>
 	void Adicionar(ParticipacaoNaVotacao participacao);
 
@@ -46,6 +49,9 @@ public interface IVotacaoRepository
 
 	/// <summary>Marca o voto nominal para remover.</summary>
 	void Remover(VotoAberto voto);
+
+	/// <summary>Grava o que está pendente; devolve <c>false</c> se o banco recusou (índice único, concorrência) em vez de lançar.</summary>
+	Task<bool> TentarGravarAsync(CancellationToken ct = default);
 
 	/// <summary>Grava o que está pendente.</summary>
 	Task SaveChangesAsync(CancellationToken ct = default);

@@ -148,6 +148,13 @@ public class ImagemNoTextoHandlersTests
 	{
 		public Task AddAsync(Publicacao publicacao, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
+		public async Task<bool> TentarGravarAsync(CancellationToken cancellationToken = default)
+		{
+			await SaveChangesAsync(cancellationToken);
+
+			return true;
+		}
+
 		public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
 		public Task<PublicacaoComSetor?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>

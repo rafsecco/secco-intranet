@@ -43,6 +43,10 @@ public interface IPublicacaoRepository
 	/// <param name="cancellationToken">Token de cancelamento.</param>
 	Task SaveChangesAsync(CancellationToken cancellationToken = default);
 
+	/// <summary>Grava sem lançar em conflito de concorrência: devolve <c>false</c> se algo rastreado mudou no banco.</summary>
+	/// <param name="cancellationToken">Token de cancelamento.</param>
+	Task<bool> TentarGravarAsync(CancellationToken cancellationToken = default);
+
 	/// <summary>Busca uma publicação pelo identificador, junto do setor dono.</summary>
 	/// <param name="id">Identificador.</param>
 	/// <param name="cancellationToken">Token de cancelamento.</param>

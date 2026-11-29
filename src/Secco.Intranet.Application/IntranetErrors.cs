@@ -275,6 +275,20 @@ public static class IntranetErrors
 			Error.Validation(
 				"Intranet.Votacao.TipoNaoMuda",
 				"O tipo da votação (aberta ou secreta) não muda depois de criada.");
+
+		/// <summary>Votação inexistente, arquivada, fora do ar ou fora do público de quem pede; é o mesmo erro para todos os casos.</summary>
+		public static readonly Error NotFound =
+			Error.NotFound("Intranet.Votacao.NotFound", "Votação não encontrada.");
+
+		/// <summary>Regra do domínio recusou a ação; a descrição é a explicação dele.</summary>
+		public static Error VotoRecusado(string mensagem) =>
+			Error.Validation("Intranet.Votacao.VotoRecusado", mensagem);
+
+		/// <summary>Um voto chegou entre a leitura e a gravação da edição da publicação.</summary>
+		public static readonly Error MudouDuranteAEdicao =
+			Error.Conflict(
+				"Intranet.Votacao.MudouDuranteAEdicao",
+				"A votação mudou enquanto você editava. Abra de novo e tente outra vez.");
 	}
 
 	/// <summary>Erros do recurso Inventário.</summary>

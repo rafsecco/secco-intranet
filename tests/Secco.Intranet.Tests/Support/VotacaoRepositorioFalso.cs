@@ -51,6 +51,11 @@ internal sealed class VotacaoRepositorioFalso : IVotacaoRepository
 
 	public void Remover(VotoAberto voto) => throw new NotSupportedException();
 
+	public Task<IReadOnlyDictionary<Guid, VotoAberto>> VotosAbertosDoUsuarioAsync(Guid usuarioId, IReadOnlyCollection<Guid> votacoes, CancellationToken ct = default) =>
+		throw new NotSupportedException();
+
+	public Task<bool> TentarGravarAsync(CancellationToken ct = default) => Task.FromResult(true);
+
 	public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 

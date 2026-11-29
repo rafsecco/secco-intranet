@@ -8,6 +8,7 @@ using Secco.Intranet.Application.Inventario;
 using Secco.Intranet.Application.Links;
 using Secco.Intranet.Application.Menu;
 using Secco.Intranet.Application.Publicacoes;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Application.Processos;
 using Secco.Intranet.Application.Salas;
@@ -58,6 +59,12 @@ public static class IntranetApplicationExtensions
 		services.AddScoped<EditarPublicacaoHandler>();
 		services.AddScoped<ArquivarPublicacaoHandler>();
 		services.AddScoped<ListarPublicacoesDoSetorHandler>();
+
+		services.AddScoped<VotarHandler>();
+		services.AddScoped<EncerrarVotacaoHandler>();
+		services.AddScoped<MudarPrazoDaVotacaoHandler>();
+		services.AddScoped<ObterResultadoDaVotacaoHandler>();
+		services.AddScoped<MontarVotacoesDoMuralHandler>();
 
 		services.AddScoped<CriarItemInventarioHandler>();
 		services.AddScoped<EditarItemInventarioHandler>();

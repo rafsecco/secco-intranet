@@ -178,7 +178,7 @@ public sealed class EditarPublicacaoHandler(
 
 		var obsoletas = existentes.Where(i => !analise.Value.Existentes.Contains(i.Id)).ToList();
 
-		var (anterior, acao) = await ImagemDaPublicacao
+		var (anterior, acao, gravou) = await ImagemDaPublicacao
 			.PersistirOuDescartarAsync(
 				async () =>
 				{
@@ -224,14 +224,25 @@ public sealed class EditarPublicacaoHandler(
 						votacoes.Remover(ajuste.Value.Remover);
 					}
 
-					await repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+					// Um voto pode ter entrado entre a leitura e a gravação: a versão da votação recusa a edição.
+					var gravado = await repository.TentarGravarAsync(cancellationToken).ConfigureAwait(false);
 
-					return (removida, resultado);
+					return (removida, resultado, gravado);
 				},
 				caminhosNovos,
 				arquivos,
 				logger)
 			.ConfigureAwait(false);
+
+		if (!gravou)
+		{
+			foreach (var caminho in caminhosNovos)
+			{
+				await ImagemDaPublicacao.ApagarAsync(caminho, arquivos, logger, CancellationToken.None).ConfigureAwait(false);
+			}
+
+			return IntranetErrors.Votacoes.MudouDuranteAEdicao;
+		}
 
 		await ImagemDaPublicacao.ApagarAsync(anterior, arquivos, logger, cancellationToken).ConfigureAwait(false);
 
