@@ -484,6 +484,26 @@ public class NavegacaoETemaTests
 		SetorNoMenu(menu).Filhos!.Single(filho => filho.Texto == "Links");
 
 	[Fact]
+	public void Processos_ApareceNoMenuDoSetor_ComARotaDosModelos()
+	{
+		var (setor, arvores) = Financeiro(raiz => [No(raiz.Id, "Processos", "processos", TipoDeItemMenu.Processos)]);
+
+		var processos = SetorNoMenu(Menu(setor, arvores)).Filhos!.Single(filho => filho.Texto == "Processos");
+
+		processos.Url.Should().Be("/financeiro/processos");
+	}
+
+	[Fact]
+	public void Processos_ComSlugTrocadoPeloAdmin_SegueNaRotaFixa()
+	{
+		var (setor, arvores) = Financeiro(raiz => [No(raiz.Id, "Fluxos", "fluxos", TipoDeItemMenu.Processos)]);
+
+		var processos = SetorNoMenu(Menu(setor, arvores)).Filhos!.Single(filho => filho.Texto == "Fluxos");
+
+		processos.Url.Should().Be("/financeiro/processos", "as telas dos modelos moram em /{setor}/processos");
+	}
+
+	[Fact]
 	public void Links_ComLinkEGrupo_LeitorVeGruposELinks_SemGerenciar()
 	{
 		var (setor, arvores) = Financeiro(raiz =>

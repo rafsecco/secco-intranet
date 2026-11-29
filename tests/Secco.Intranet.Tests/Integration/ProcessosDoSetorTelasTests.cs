@@ -128,6 +128,18 @@ public partial class ProcessosDoSetorTelasTests(IntranetWebFactory factory) : IC
 		return await client.PostAsync(url, Form([.. campos, ("__RequestVerificationToken", token)]));
 	}
 
+	[Theory]
+	[InlineData("Vertical")]
+	[InlineData("Horizontal")]
+	public async Task Menu_DoSetorComProcessos_TemOLinkParaOsModelos(string tema)
+	{
+		var slug = await NovoSetorAsync();
+
+		var html = Decodificar(await CriarClienteAdmin(tema).GetStringAsync("/"));
+
+		html.Should().Contain($"href=\"/{slug}/processos\"", "o item Processos do setor aparece no menu");
+	}
+
 	[Fact]
 	public async Task Lista_LeitorVeSemNovoModelo_EscritorVeNovo()
 	{

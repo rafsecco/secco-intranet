@@ -224,7 +224,7 @@ public static class IntranetNavigation
 
 			var caminhoDoItem = $"{caminhoDoPai}/{item.Slug}";
 			var netos = Filhos(item.Id, caminhoDoItem, itens, caminhoAtual, acesso);
-			var url = restrito || acesso.PodeLer ? Destino(item, caminhoDoItem) : null;
+			var url = restrito || acesso.PodeLer ? Destino(item, caminhoDoPai, caminhoDoItem) : null;
 
 			// O nó Links mora na raiz do setor (caminhoDoPai = "/{slug}"); quem escreve ganha a entrada
 			// de gestão por último, o que também mantém o nó visível quando ainda não há link nenhum.
@@ -242,6 +242,7 @@ public static class IntranetNavigation
 
 			var ativo = Corresponde(caminhoAtual, caminhoDoItem)
 				|| (item.Rota is { } rota && rota.StartsWith('/') && Corresponde(caminhoAtual, rota))
+				|| (item.Tipo == TipoDeItemMenu.Processos && url is not null && Corresponde(caminhoAtual, url))
 				|| netos.Exists(neto => neto.Ativo);
 
 			resultado.Add(new NavigationItemModel(item.Nome, item.Icone, url, ativo, Filhos: netos.Count == 0 ? null : netos, NovaAba: item.NovaAba));
@@ -250,10 +251,15 @@ public static class IntranetNavigation
 		return resultado;
 	}
 
-	/// <summary>Documentos/Avisos/Vencimentos abrem no caminho da árvore; Personalizado vai direto para a rota, se tiver.</summary>
-	private static string? Destino(ItemMenuDto item, string caminhoDoItem) => item.Tipo switch
+	/// <summary>
+	/// Documentos/Avisos/Vencimentos abrem no caminho da árvore; Processos, que só existe na raiz do setor,
+	/// abre na rota fixa das telas de modelos (<c>/{setor}/processos</c>), qualquer que seja o slug do item;
+	/// Personalizado vai direto para a rota, se tiver.
+	/// </summary>
+	private static string? Destino(ItemMenuDto item, string caminhoDoPai, string caminhoDoItem) => item.Tipo switch
 	{
 		TipoDeItemMenu.Documentos or TipoDeItemMenu.Avisos or TipoDeItemMenu.Vencimentos => caminhoDoItem,
+		TipoDeItemMenu.Processos => $"{caminhoDoPai}/processos",
 		TipoDeItemMenu.Personalizado when !string.IsNullOrWhiteSpace(item.Rota) => item.Rota,
 		_ => null,
 	};
