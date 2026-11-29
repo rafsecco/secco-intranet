@@ -281,11 +281,18 @@ processos (maior risco técnico) só entra com a base já sólida.
 
 ## Fase 3 — Controle de processos (v1 simples)
 
-- [ ] Motor de workflow linear: `ProcessoDefinicao` → `Etapa[]` → `ProcessoInstancia`,
-      com prazo por etapa e notificação (in-app, via NotificationHub) aos setores
-      envolvidos quando uma etapa inicia
-- [ ] Onboarding de novo colaborador implementado como um processo (caso de teste real)
-- [ ] Notificação ao usuário, ao abrir a intranet, de processos pendentes para ele
+- [x] Motor de processos — modelos por setor (`/{slug}/processos`) com etapas, prazo, checklist e
+      dependências, casos abertos em `/processos` com cópia do modelo, painel, aviso ao setor quando a
+      etapa abre e quando vence (NotificationHub) e contagem no menu principal.
+      [Spec](specs/2026-11-28-motor-de-processos-design.md); plano em
+      [plans/2026-11-28-motor-de-processos.md](plans/2026-11-28-motor-de-processos.md). As etapas
+      paralelas por dependência, previstas na v2 da Fase 5, foram adiantadas para cá; ficam para a v2
+      só as condicionais
+- [ ] Onboarding de novo colaborador implementado como um processo (caso de teste real) — o motor já
+      permite; falta o RH cadastrar o modelo pela tela, sem código
+- [x] Notificação ao usuário, ao abrir a intranet, de processos pendentes para ele — a contagem de
+      etapas abertas dos setores da pessoa aparece ao lado de "Processos" no menu e o painel lista
+      cada uma ([spec](specs/2026-11-28-motor-de-processos-design.md))
 - [ ] RH self-service (férias, holerites) — sobre o motor de processos desta fase (solicitação de
       férias = processo com etapas). Veio da antiga Fase 3 (Operacional) por depender do motor
 - [ ] `ItemMenu` além dos setores — a seção Setores do menu principal já vem da árvore de cada
@@ -333,7 +340,7 @@ processos (maior risco técnico) só entra com a base já sólida.
 
 ## Fase 5 — Comunidade (pós-lançamento open source)
 
-- [ ] Motor de processos v2: etapas paralelas, condicionais
+- [ ] Motor de processos v2: etapas condicionais (as paralelas por dependência já vieram na Fase 3)
 - [ ] Idioma inglês no produto (i18n): hoje toda tela, mensagem e rótulo são só em português.
       Abrir o código não obriga isso agora, mas amplia quem consegue adotar e contribuir depois
       do lançamento open source

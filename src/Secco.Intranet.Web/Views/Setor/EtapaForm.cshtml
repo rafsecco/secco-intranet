@@ -70,7 +70,7 @@
 
 						<div class="form-check">
 							<input class="form-check-input" type="checkbox" id="@campo" name="Form.Dependencias" value="@anterior.Id" checked="@Model.Form.Dependencias.Contains(anterior.Id)" />
-							<label class="form-check-label" for="@campo">@anterior.Ordem. @anterior.Nome</label>
+							<label class="form-check-label" for="@campo">@(anterior.Ordem + 1). @anterior.Nome</label>
 						</div>
 					}
 

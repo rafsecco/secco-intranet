@@ -18,7 +18,7 @@
 		_ => new BadgeModel("Em andamento", BadgeVariante.Neutro),
 	};
 	var atrasada = new BadgeModel("Atrasada", BadgeVariante.Perigo);
-	var nomesPorId = Model.Etapas.ToDictionary(e => e.Id, e => $"{e.Ordem}. {e.Nome}");
+	var nomesPorId = Model.Etapas.ToDictionary(e => e.Id, e => $"{e.Ordem + 1}. {e.Nome}");
 	var casoUrl = $"/processos/casos/{Model.Id}";
 
 	BadgeModel EstadoDaEtapaBadge(EtapaDoCasoDto etapa) => etapa.Estado switch
@@ -98,7 +98,7 @@
 
 		<li class="sc-panel sc-processos__etapa is-@etapa.Estado.ToString().ToLowerInvariant()" id="etapa-@etapa.Id">
 			<div class="sc-processos__etapa-topo">
-				<h3 class="h6 mb-0">@etapa.Ordem. @etapa.Nome</h3>
+				<h3 class="h6 mb-0">@(etapa.Ordem + 1). @etapa.Nome</h3>
 				<span class="sc-processos__etapa-estado">
 					<partial name="_Badge" model="EstadoDaEtapaBadge(etapa)" />
 					@if (etapa.Atrasada)

@@ -5,6 +5,30 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+### Motor de processos
+
+Detalhes na [spec](docs/specs/2026-11-28-motor-de-processos-design.md).
+
+Cada setor cadastra, em `/{slug}/processos`, os modelos dos seus processos: etapas na ordem, com setor responsável, prazo em dias, instruções em Markdown, checklist e dependências (uma etapa só abre quando todas as que ela depende forem concluídas, então etapas sem dependência entre si correm em paralelo). Qualquer pessoa (ou só o setor dono, por modelo) abre um caso em `/processos`; o caso copia as etapas do modelo, de modo que editar o modelo depois não mexe em caso aberto. Quem escreve no setor responsável marca os itens e conclui a etapa, com comentário e anexos; o caso aceita comentários, anexos e cancelamento com motivo. O setor é avisado, pelo NotificationHub, quando uma etapa abre e quando ela passa do prazo (um worker em processo varre as etapas vencidas). O painel `/processos` lista as etapas dos setores da pessoa, os casos que ela abriu e os modelos que ela pode abrir, e o item "Processos" do menu principal mostra a contagem de etapas abertas. Setor novo pode nascer com o item `Processos` (opção na criação) e o administrador liga nos existentes pela tela do menu do setor.
+
+**Chaves:** `Intranet__Processos__FusoHorario` (padrão `America/Sao_Paulo`, fuso em que os prazos são contados) e `Intranet__Processos__IntervaloEmMinutos` (padrão 60; abaixo de 1 o worker de prazos fica desligado). Ver o [guia de deploy](docs/guia-de-deploy.md).
+
+**Banco:** rodar o `migrate` antes de subir a versão (migration `MotorDeProcessos`, gerada em 2026-11-28; tabelas `tb_modelos_de_processo`, `tb_etapas_do_modelo`, `tb_casos_de_processo`, `tb_etapas_do_caso`, `tb_itens_das_etapas`, `tb_comentarios_dos_casos` e `tb_anexos_dos_casos`).
+
+### Quebras — Motor de processos
+
+**Slug e chave reservados:** o slug `processos` passa a ser reservado, e a chave `processos` também no menu principal. Um setor com esse slug sai do menu até ser renomeado.
+
+**Tipo de item de menu:** `TipoDeItemMenu.Processos` é novo; o item `Processos` de um setor só existe se for ligado (nasce desligado em `CreateSetorCommand.HabilitarProcessos`, parâmetro opcional novo no fim do comando).
+
+**Tema próprio (fork):** os temas passam a usar as classes `sc-processos*` e `sc-nav__contagem` (contador ao lado do item do menu); um tema que não as estilize mostra as telas e o número sem estilo. O `Default.cshtml` de `Components/Navigation` desenha o número quando `NavigationItemModel.Contagem` é maior que zero.
+
+**Contratos de tema:** `NavigationItemModel` ganhou `Contagem` (opcional, último parâmetro) e `NavigationRequest` ganhou `MostrarProcessos` e `ContagemDeProcessos` (opcionais, no fim). Quem constrói esses registros por posição ou implementa o próprio componente de navegação precisa conferir.
+
+**Código:** `TravaDeSala` virou `TravaDeLinha` (mesma trava de linha por `SELECT ... FOR UPDATE`/`UPDLOCK`, agora usada também pelo caso de processo); quem a referenciava num fork precisa trocar o nome.
+
+**Testes:** o `IntranetWebFactory` passa a definir `Intranet:Processos:IntervaloEmMinutos=0` para o worker de prazos não rodar nos testes; testes de fork que usam outra fábrica de host precisam fazer o mesmo.
+
 ### Implantação — serviços da plataforma pelas imagens publicadas
 
 - **SecureGate, LogStream, NotificationHub e AdminPortal** passam a vir das imagens públicas da

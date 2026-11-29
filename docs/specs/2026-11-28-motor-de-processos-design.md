@@ -1,6 +1,6 @@
 # Motor de processos — design
 
-**Estado:** aprovado em 2026-11-28; aguardando implementação.
+**Estado:** entregue em 2026-11-28.
 
 Terceiro dos três projetos que saíram do item "Ferramentas do dia a dia" do [roadmap](../roadmap.md), depois de [Links do setor](2026-11-15-links-do-setor-design.md) e [Reserva de sala](2026-11-16-reserva-de-sala-design.md). Abre a Fase 3 do roadmap ("Controle de processos").
 

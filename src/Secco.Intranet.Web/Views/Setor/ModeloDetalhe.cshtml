@@ -28,7 +28,7 @@
 		? new BadgeModel("Ativo", BadgeVariante.Sucesso)
 		: new BadgeModel("Desativado", BadgeVariante.Aviso);
 
-	var nomesPorId = modelo.Etapas.ToDictionary(e => e.Id, e => $"{e.Ordem}. {e.Nome}");
+	var nomesPorId = modelo.Etapas.ToDictionary(e => e.Id, e => $"{e.Ordem + 1}. {e.Nome}");
 
 	var vazio = new EmptyStateModel(
 		"bi-list-check",
@@ -71,7 +71,7 @@ else
 		{
 			<li class="sc-panel mb-3">
 				<div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-					<h3 class="h6 mb-0">@etapa.Ordem. @etapa.Nome</h3>
+					<h3 class="h6 mb-0">@(etapa.Ordem + 1). @etapa.Nome</h3>
 
 					@if (Model.PodeEscrever)
 					{

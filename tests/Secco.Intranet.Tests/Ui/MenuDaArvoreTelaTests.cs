@@ -8,9 +8,11 @@ using Microsoft.Playwright;
 using Secco.Intranet.Application.Acesso;
 using Secco.Intranet.Application.Diretorio;
 using Secco.Intranet.Application.Menu;
+using Secco.Intranet.Application.Processos;
 using Secco.Intranet.Application.Salas;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Domain.Menu;
+using Secco.Intranet.Domain.Processos;
 using Secco.Intranet.Tests.Integration;
 using Secco.Intranet.Tests.Integration.TestAuthentication;
 using Secco.Intranet.Tests.Support;
@@ -99,6 +101,9 @@ public sealed class TelaFixture : IAsyncLifetime
 	/// </summary>
 	private const string PerfilDoVisitante = "ui-leitor";
 
+	/// <summary>Perfil de teste de quem lê e escreve nos dois setores de processos.</summary>
+	private const string PerfilDeProcessos = "ui-processos";
+
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<IPage, List<string>> _errosDeScript = new();
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<IPage, List<string>> _violacoesDeCsp = new();
 
@@ -107,6 +112,33 @@ public sealed class TelaFixture : IAsyncLifetime
 
 	/// <summary>Erros de JavaScript de uma página aberta por <see cref="AbrirAsync"/>.</summary>
 	public IReadOnlyList<string> ErrosDeScript(IPage pagina) => _errosDeScript.GetValueOrDefault(pagina) ?? [];
+
+	/// <summary>Usuário de teste que navega pelas telas de processos.</summary>
+	public Guid UsuarioDeProcessos { get; } = Guid.NewGuid();
+
+	/// <summary>Slug do primeiro setor de processos (executa as etapas 1, 2 e 4).</summary>
+	public string SlugDoSetorRh => $"rh-{Slug[3..]}";
+
+	/// <summary>Slug do segundo setor de processos (executa a etapa 3).</summary>
+	public string SlugDoSetorTi => $"ti-{Slug[3..]}";
+
+	/// <summary>Id do primeiro setor de processos.</summary>
+	public Guid SetorRhId { get; private set; }
+
+	/// <summary>Id do segundo setor de processos.</summary>
+	public Guid SetorTiId { get; private set; }
+
+	/// <summary>Id do modelo do cenário: 1 → {2, 3}, 4 ← {2, 3}.</summary>
+	public Guid ModeloDeProcessoId { get; private set; }
+
+	/// <summary>Nome do modelo do cenário.</summary>
+	public string NomeDoModelo => $"Admissão {Slug}";
+
+	/// <summary>Id do caso aberto do cenário (nunca concluído pelos testes).</summary>
+	public Guid CasoAbertoId { get; private set; }
+
+	/// <summary>Título do caso aberto do cenário.</summary>
+	public string TituloDoCasoAberto => $"Caso {Slug}";
 
 	/// <summary>Tenant das requisições do navegador.</summary>
 	public Guid Tenant => _fabrica.TenantAlfa;
@@ -125,9 +157,14 @@ public sealed class TelaFixture : IAsyncLifetime
 		await CriarCenarioAsync();
 		await CriarOrganogramaAsync();
 		await CriarSalasAsync();
+		await CriarProcessosAsync();
 		_fabrica.ResolvedorDePermissoes = new PermissionResolverDeTeste()
 			.ComPermissao(PerfilDoVisitante, IntranetPermissoes.Setor.Read(Slug))
-			.ComPermissao("diretorio-user", IntranetPermissoes.Diretorio.Read);
+			.ComPermissao("diretorio-user", IntranetPermissoes.Diretorio.Read)
+			.ComPermissao(PerfilDeProcessos, IntranetPermissoes.Setor.Read(SlugDoSetorRh))
+			.ComPermissao(PerfilDeProcessos, IntranetPermissoes.Setor.Write(SlugDoSetorRh))
+			.ComPermissao(PerfilDeProcessos, IntranetPermissoes.Setor.Read(SlugDoSetorTi))
+			.ComPermissao(PerfilDeProcessos, IntranetPermissoes.Setor.Write(SlugDoSetorTi));
 
 		foreach (var tema in new[] { "Vertical", "Horizontal" })
 		{
@@ -173,7 +210,14 @@ public sealed class TelaFixture : IAsyncLifetime
 	}
 
 	/// <summary>Abre um caminho das telas de salas como alguém logado (com o claim de usuário), medindo a CSP.</summary>
-	public async Task<IPage> AbrirSalasAsync(string tema, string caminho, int largura = 1280, int altura = 800, bool javaScript = true)
+	public Task<IPage> AbrirSalasAsync(string tema, string caminho, int largura = 1280, int altura = 800, bool javaScript = true) =>
+		AbrirComoAsync(tema, caminho, largura, altura, javaScript, PerfilDoVisitante, UsuarioDeSalas);
+
+	/// <summary>Abre um caminho das telas de processos como alguém que lê e escreve nos dois setores do cenário, medindo a CSP.</summary>
+	public Task<IPage> AbrirProcessosAsync(string tema, string caminho, int largura = 1280, int altura = 800, bool javaScript = true) =>
+		AbrirComoAsync(tema, caminho, largura, altura, javaScript, PerfilDeProcessos, UsuarioDeProcessos);
+
+	private async Task<IPage> AbrirComoAsync(string tema, string caminho, int largura, int altura, bool javaScript, string perfil, Guid usuario)
 	{
 		var contexto = await Navegador.NewContextAsync(new BrowserNewContextOptions
 		{
@@ -183,8 +227,8 @@ public sealed class TelaFixture : IAsyncLifetime
 			ExtraHTTPHeaders = new Dictionary<string, string>
 			{
 				[SeccoHeaders.TenantId] = Tenant.ToString(),
-				[RolesDeTesteMiddleware.Header] = PerfilDoVisitante,
-				[RolesDeTesteMiddleware.HeaderUsuario] = UsuarioDeSalas.ToString(),
+				[RolesDeTesteMiddleware.Header] = perfil,
+				[RolesDeTesteMiddleware.HeaderUsuario] = usuario.ToString(),
 			},
 		});
 
@@ -205,6 +249,51 @@ public sealed class TelaFixture : IAsyncLifetime
 		await pagina.GotoAsync(caminho);
 
 		return pagina;
+	}
+
+	/// <summary>
+	/// Dois setores, um modelo (1 Receber [RH] → 2 Revisar [RH] e 3 Configurar [TI] → 4 Encerrar [RH]) e um caso aberto.
+	/// </summary>
+	private async Task CriarProcessosAsync()
+	{
+		using var escopo = _fabrica.Services.CreateScope();
+		escopo.ServiceProvider.SetTenant(_fabrica.TenantAlfa);
+		var sp = escopo.ServiceProvider;
+
+		var criarSetor = sp.GetRequiredService<CreateSetorHandler>();
+		var rh = await criarSetor.HandleAsync(new CreateSetorCommand($"Setor {SlugDoSetorRh}", SlugDoSetorRh, HabilitarProcessos: true));
+		var ti = await criarSetor.HandleAsync(new CreateSetorCommand($"Setor {SlugDoSetorTi}", SlugDoSetorTi, HabilitarProcessos: true));
+		rh.IsSuccess.Should().BeTrue();
+		ti.IsSuccess.Should().BeTrue();
+		SetorRhId = rh.Value.Id;
+		SetorTiId = ti.Value.Id;
+
+		var admin = new QuemAge(Guid.NewGuid(), "Admin Teste", new HashSet<Guid>(), new HashSet<Guid>(), true);
+		var modelo = await sp.GetRequiredService<CriarModeloHandler>().HandleAsync(
+			new SalvarModeloCommand(null, SetorRhId, NomeDoModelo, "Entrada de pessoas", QuemPodeAbrir.QualquerPessoa, admin));
+		modelo.IsSuccess.Should().BeTrue();
+		ModeloDeProcessoId = modelo.Value;
+
+		var etapas = sp.GetRequiredService<SalvarEtapaDoModeloHandler>();
+
+		async Task<Guid> EtapaAsync(string nome, Guid setor, string[] itens, Guid[] dependencias)
+		{
+			var salva = await etapas.HandleAsync(new SalvarEtapaCommand(
+				SetorRhId, ModeloDeProcessoId, null, nome, setor, 3, null, itens, dependencias, admin));
+			salva.IsSuccess.Should().BeTrue();
+
+			return salva.Value;
+		}
+
+		var receber = await EtapaAsync("Receber", SetorRhId, ["Conferir documentos"], []);
+		var revisar = await EtapaAsync("Revisar", SetorRhId, ["Revisar cadastro"], [receber]);
+		var configurar = await EtapaAsync("Configurar", SetorTiId, ["Criar usuário"], [receber]);
+		await EtapaAsync("Encerrar", SetorRhId, ["Arquivar pasta"], [revisar, configurar]);
+
+		var caso = await sp.GetRequiredService<AbrirCasoHandler>().HandleAsync(
+			new AbrirCasoCommand(ModeloDeProcessoId, TituloDoCasoAberto, null, [], admin));
+		caso.IsSuccess.Should().BeTrue();
+		CasoAbertoId = caso.Value;
 	}
 
 	/// <summary>Duas salas e uma reserva fictícia (na A, num dia só deste cenário), com nomes únicos.</summary>
