@@ -32,4 +32,33 @@ public sealed class SetorEditViewModel
 
 	/// <summary>Situação do setor.</summary>
 	public bool Ativo { get; set; } = true;
+
+	/// <summary>Recurso Avisos ligado (item ativo na árvore do setor).</summary>
+	public bool HabilitarAvisos { get; set; }
+
+	/// <summary>Recurso Documentos ligado.</summary>
+	public bool HabilitarDocumentos { get; set; }
+
+	/// <summary>Recurso Links ligado.</summary>
+	public bool HabilitarLinks { get; set; }
+
+	/// <summary>Recurso Processos ligado.</summary>
+	public bool HabilitarProcessos { get; set; }
+
+	/// <summary>Recurso Vencimentos ligado.</summary>
+	public bool HabilitarVencimentos { get; set; }
+
+	/// <summary>Os recursos marcados no formulário.</summary>
+	public IReadOnlySet<Secco.Intranet.Domain.Menu.TipoDeItemMenu> RecursosLigados()
+	{
+		var ligados = new HashSet<Secco.Intranet.Domain.Menu.TipoDeItemMenu>();
+
+		if (HabilitarAvisos) { ligados.Add(Secco.Intranet.Domain.Menu.TipoDeItemMenu.Avisos); }
+		if (HabilitarDocumentos) { ligados.Add(Secco.Intranet.Domain.Menu.TipoDeItemMenu.Documentos); }
+		if (HabilitarLinks) { ligados.Add(Secco.Intranet.Domain.Menu.TipoDeItemMenu.Links); }
+		if (HabilitarProcessos) { ligados.Add(Secco.Intranet.Domain.Menu.TipoDeItemMenu.Processos); }
+		if (HabilitarVencimentos) { ligados.Add(Secco.Intranet.Domain.Menu.TipoDeItemMenu.Vencimentos); }
+
+		return ligados;
+	}
 }

@@ -60,6 +60,59 @@ public class SetorMenuAdministracaoTests(IntranetWebFactory factory) : IClassFix
 		return (criado.Value.Id, slug, arvore.Single(item => item.Tipo == TipoDeItemMenu.Setor).Id);
 	}
 
+	private static async Task<HttpResponseMessage> EditarRecursosAsync(
+		HttpClient client, Guid setorId, string slug, bool avisos, bool documentos, bool links, bool processos, bool vencimentos)
+	{
+		var token = await TokenAsync(client, $"/Setores/Edit/{setorId}");
+
+		return await client.PostAsync("/Setores/Edit", Formulario(
+			("Id", setorId.ToString()),
+			("Slug", slug),
+			("Nome", $"Setor {slug}"),
+			("Ativo", "true"),
+			("HabilitarAvisos", avisos ? "true" : "false"),
+			("HabilitarDocumentos", documentos ? "true" : "false"),
+			("HabilitarLinks", links ? "true" : "false"),
+			("HabilitarProcessos", processos ? "true" : "false"),
+			("HabilitarVencimentos", vencimentos ? "true" : "false"),
+			("__RequestVerificationToken", token)));
+	}
+
+	[Fact]
+	public async Task EdicaoDoSetor_MostraOsRecursosLigados()
+	{
+		var (setorId, _, _) = await CriarSetorAsync();
+
+		var html = await CriarCliente().GetStringAsync($"/Setores/Edit/{setorId}");
+
+		html.Should().Contain("Recursos do setor");
+		Regex.IsMatch(html, "<input(?=[^>]*name=\"HabilitarLinks\")(?=[^>]*checked)[^>]*>")
+			.Should().BeTrue("o setor nasce com Links");
+		Regex.IsMatch(html, "<input(?=[^>]*name=\"HabilitarVencimentos\")(?![^>]*checked)[^>]*>")
+			.Should().BeTrue("o setor nasce sem Vencimentos");
+	}
+
+	[Fact]
+	public async Task EdicaoDoSetor_MarcarCriaEDesmarcarDesliga_SemExcluir()
+	{
+		var (setorId, slug, raizId) = await CriarSetorAsync();
+		var client = CriarCliente();
+
+		var resposta = await EditarRecursosAsync(client, setorId, slug, avisos: true, documentos: true, links: false, processos: true, vencimentos: true);
+
+		resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+		var vencimentos = await ItemAsync(setorId, TipoDeItemMenu.Vencimentos);
+		vencimentos.Ativo.Should().BeTrue();
+		vencimentos.ParentId.Should().Be(raizId);
+		(await ItemAsync(setorId, TipoDeItemMenu.Links)).Ativo.Should().BeFalse("desmarcar desliga, não exclui");
+
+		await EditarRecursosAsync(client, setorId, slug, avisos: true, documentos: true, links: true, processos: true, vencimentos: true);
+
+		var links = await ItemAsync(setorId, TipoDeItemMenu.Links);
+		links.Ativo.Should().BeTrue("marcar de novo religa o mesmo item");
+		(await CriarCliente().GetStringAsync("/")).Should().Contain($"href=\"/{slug}/vencimentos\"");
+	}
+
 	[Fact]
 	public async Task TelaDoMenu_MostraAArvore_ENaoOfereceTipoEmbutidoQueJaExiste()
 	{

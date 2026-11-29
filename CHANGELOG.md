@@ -5,6 +5,12 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+### Recursos do setor na edição
+
+A edição do setor ganha o bloco "Recursos do setor" (Documentos, Avisos, Vencimentos, Links e Processos), como na criação, marcado conforme o que está ligado. Marcar cria o item que falta na raiz do menu do setor ou religa o desligado; desmarcar desliga sem excluir, e o conteúdo volta quando o recurso é religado. Ordem, nome e itens personalizados continuam em "Itens de menu".
+
+**Correção:** o item Processos não aparecia no menu do setor; agora aponta para `/{setor}/processos`.
+
 ### Motor de processos
 
 Detalhes na [spec](docs/specs/2026-11-28-motor-de-processos-design.md).

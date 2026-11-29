@@ -106,41 +106,21 @@ public sealed class CreateSetorHandler(
 		var raiz = new ItemMenu(setor.Id, null, setor.Nome, setor.Slug, TipoDeItemMenu.Setor, null, null, 0);
 		await itemMenuRepository.AddAsync(raiz, cancellationToken).ConfigureAwait(false);
 
+		// Os recursos marcados entram na ordem do catálogo, a mesma que a edição do setor usa.
+		var marcados = new Dictionary<TipoDeItemMenu, bool>
+		{
+			[TipoDeItemMenu.Avisos] = command.HabilitarAvisos,
+			[TipoDeItemMenu.Documentos] = command.HabilitarDocumentos,
+			[TipoDeItemMenu.Links] = command.HabilitarLinks,
+			[TipoDeItemMenu.Processos] = command.HabilitarProcessos,
+			[TipoDeItemMenu.Vencimentos] = command.HabilitarVencimentos,
+		};
+
 		var ordem = 0;
 
-		if (command.HabilitarAvisos)
+		foreach (var recurso in RecursosDoSetor.Todos.Where(recurso => marcados[recurso.Tipo]))
 		{
-			await itemMenuRepository.AddAsync(
-				new ItemMenu(setor.Id, raiz.Id, "Avisos", "avisos", TipoDeItemMenu.Avisos, null, null, ordem++),
-				cancellationToken).ConfigureAwait(false);
-		}
-
-		if (command.HabilitarDocumentos)
-		{
-			await itemMenuRepository.AddAsync(
-				new ItemMenu(setor.Id, raiz.Id, "Documentos", "documentos", TipoDeItemMenu.Documentos, null, null, ordem++),
-				cancellationToken).ConfigureAwait(false);
-		}
-
-		if (command.HabilitarLinks)
-		{
-			await itemMenuRepository.AddAsync(
-				new ItemMenu(setor.Id, raiz.Id, "Links", "links", TipoDeItemMenu.Links, null, "bi-link-45deg", ordem++),
-				cancellationToken).ConfigureAwait(false);
-		}
-
-		if (command.HabilitarProcessos)
-		{
-			await itemMenuRepository.AddAsync(
-				new ItemMenu(setor.Id, raiz.Id, "Processos", "processos", TipoDeItemMenu.Processos, null, "bi-diagram-2", ordem++),
-				cancellationToken).ConfigureAwait(false);
-		}
-
-		if (command.HabilitarVencimentos)
-		{
-			await itemMenuRepository.AddAsync(
-				new ItemMenu(setor.Id, raiz.Id, "Vencimentos", "vencimentos", TipoDeItemMenu.Vencimentos, null, null, ordem),
-				cancellationToken).ConfigureAwait(false);
+			await itemMenuRepository.AddAsync(RecursosDoSetor.NovoItem(recurso, setor.Id, raiz.Id, ordem++), cancellationToken).ConfigureAwait(false);
 		}
 
 		await trilha

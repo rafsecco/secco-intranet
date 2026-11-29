@@ -29,6 +29,8 @@ public static class IntranetApplicationExtensions
 
 		services.AddScoped<CreateSetorHandler>();
 		services.AddScoped<EditarSetorHandler>();
+		services.AddScoped<ObterRecursosDoSetorHandler>();
+		services.AddScoped<DefinirRecursosDoSetorHandler>();
 		services.AddScoped<GetSetorByIdHandler>();
 		services.AddScoped<GetSetorBySlugHandler>();
 		services.AddScoped<SearchSetoresHandler>();

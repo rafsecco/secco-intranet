@@ -29,6 +29,8 @@ namespace Secco.Intranet.Web.Controllers;
 /// <param name="moverItem">Reordenação de item entre os irmãos.</param>
 /// <param name="reconciliar">Garante a árvore mínima nos setores criados antes dela existir.</param>
 /// <param name="definirNivel">Troca de quem vê um item no menu.</param>
+/// <param name="obterRecursos">Recursos ligados no setor, para a edição.</param>
+/// <param name="definirRecursos">Liga e desliga os recursos do setor pela edição.</param>
 [SomenteIntranetAdmin]
 public sealed class SetoresController(
 	CreateSetorHandler createHandler,
@@ -41,7 +43,9 @@ public sealed class SetoresController(
 	ExcluirItemMenuHandler excluirItem,
 	MoverItemMenuHandler moverItem,
 	ReconciliarItensDeMenuHandler reconciliar,
-	DefinirNivelDeAcessoItemMenuHandler definirNivel) : Controller
+	DefinirNivelDeAcessoItemMenuHandler definirNivel,
+	ObterRecursosDoSetorHandler obterRecursos,
+	DefinirRecursosDoSetorHandler definirRecursos) : Controller
 {
 	/// <summary>Garante a raiz e os itens Documentos/Avisos em todo setor que ainda não os tem.</summary>
 	/// <param name="cancellationToken">Token de cancelamento.</param>
@@ -243,6 +247,7 @@ public sealed class SetoresController(
 		}
 
 		var setor = resultado.Value;
+		var ligados = await obterRecursos.HandleAsync(setor.Id, cancellationToken);
 
 		return View(new SetorEditViewModel
 		{
@@ -252,6 +257,11 @@ public sealed class SetoresController(
 			Nome = setor.Nome,
 			Icone = setor.Icone,
 			Ativo = setor.Ativo,
+			HabilitarAvisos = ligados.Contains(TipoDeItemMenu.Avisos),
+			HabilitarDocumentos = ligados.Contains(TipoDeItemMenu.Documentos),
+			HabilitarLinks = ligados.Contains(TipoDeItemMenu.Links),
+			HabilitarProcessos = ligados.Contains(TipoDeItemMenu.Processos),
+			HabilitarVencimentos = ligados.Contains(TipoDeItemMenu.Vencimentos),
 		});
 	}
 
@@ -275,6 +285,16 @@ public sealed class SetoresController(
 		if (resultado.IsFailure)
 		{
 			ModelState.AddModelError(string.Empty, resultado.Error.Description);
+
+			return View(form);
+		}
+
+		var recursos = await definirRecursos.HandleAsync(
+			new DefinirRecursosDoSetorCommand(form.Id, form.RecursosLigados()), cancellationToken);
+
+		if (recursos.IsFailure)
+		{
+			ModelState.AddModelError(string.Empty, recursos.Error.Description);
 
 			return View(form);
 		}
