@@ -14,6 +14,11 @@ public sealed class Publicacao : BaseEntity
 	/// <summary>Limite de caracteres da descrição da imagem.</summary>
 	public const int LimiteDaDescricaoDaImagem = 300;
 
+	/// <summary>Máximo de setores no público de uma publicação com visibilidade por setores escolhidos.</summary>
+	public const int MaximoDeSetoresDoPublico = 50;
+
+	private readonly List<SetorDoPublico> _setoresDoPublico = [];
+
 	private Publicacao()
 	{
 		// Construtor de rehidratação do EF Core
@@ -32,6 +37,7 @@ public sealed class Publicacao : BaseEntity
 	/// <param name="publicadoEm">Momento em que entra no ar; futuro significa agendada.</param>
 	/// <param name="expiraEm">Momento em que sai do ar; nulo não expira.</param>
 	/// <param name="criadoPor">Identificação de quem publicou.</param>
+	/// <param name="setoresDoPublico">Setores do público; obrigatório (1 a 50) só com <see cref="Visibilidade.SetoresEscolhidos"/>.</param>
 	/// <exception cref="DomainInvariantException">
 	/// Se algum obrigatório faltar ou a expiração não for posterior à entrada no ar.
 	/// </exception>
@@ -44,7 +50,8 @@ public sealed class Publicacao : BaseEntity
 		PrioridadePublicacao prioridade,
 		DateTimeOffset publicadoEm,
 		DateTimeOffset? expiraEm,
-		string criadoPor)
+		string criadoPor,
+		IReadOnlyCollection<Guid>? setoresDoPublico = null)
 	{
 		if (setorId == Guid.Empty)
 		{
@@ -52,6 +59,7 @@ public sealed class Publicacao : BaseEntity
 		}
 
 		Validar(titulo, publicadoEm, expiraEm);
+		var setores = ValidarSetoresDoPublico(visibilidade, setoresDoPublico);
 
 		SetorId = setorId;
 		Titulo = titulo.Trim();
@@ -64,6 +72,7 @@ public sealed class Publicacao : BaseEntity
 		CriadoPor = criadoPor;
 		Ativo = true;
 		CreatedAt = DateTimeOffset.UtcNow;
+		SubstituirSetoresDoPublico(setores);
 	}
 
 	/// <summary>Setor dono (coluna <c>id_fk_setor</c>).</summary>
@@ -80,6 +89,11 @@ public sealed class Publicacao : BaseEntity
 
 	/// <summary>Quem enxerga (coluna <c>ie_visibilidade</c>).</summary>
 	public Visibilidade Visibilidade { get; private set; }
+
+	/// <summary>
+	/// Setores que enxergam a publicação; só preenchido com <see cref="Visibilidade.SetoresEscolhidos"/>.
+	/// </summary>
+	public IReadOnlyList<SetorDoPublico> SetoresDoPublico => _setoresDoPublico;
 
 	/// <summary>Urgência (coluna <c>ie_prioridade</c>).</summary>
 	public PrioridadePublicacao Prioridade { get; private set; }
@@ -130,6 +144,7 @@ public sealed class Publicacao : BaseEntity
 	/// <param name="prioridade">Nova urgência.</param>
 	/// <param name="publicadoEm">Nova entrada no ar.</param>
 	/// <param name="expiraEm">Nova expiração.</param>
+	/// <param name="setoresDoPublico">Novo público; só com <see cref="Visibilidade.SetoresEscolhidos"/>.</param>
 	/// <exception cref="DomainInvariantException">Nas mesmas condições do construtor.</exception>
 	public void Editar(
 		string titulo,
@@ -138,9 +153,11 @@ public sealed class Publicacao : BaseEntity
 		Visibilidade visibilidade,
 		PrioridadePublicacao prioridade,
 		DateTimeOffset publicadoEm,
-		DateTimeOffset? expiraEm)
+		DateTimeOffset? expiraEm,
+		IReadOnlyCollection<Guid>? setoresDoPublico = null)
 	{
 		Validar(titulo, publicadoEm, expiraEm);
+		var setores = ValidarSetoresDoPublico(visibilidade, setoresDoPublico);
 
 		Titulo = titulo.Trim();
 		Corpo = corpo?.Trim() ?? string.Empty;
@@ -150,6 +167,7 @@ public sealed class Publicacao : BaseEntity
 		PublicadoEm = publicadoEm;
 		ExpiraEm = expiraEm;
 		AtualizadoEm = DateTimeOffset.UtcNow;
+		SubstituirSetoresDoPublico(setores);
 	}
 
 	/// <summary>
@@ -225,6 +243,42 @@ public sealed class Publicacao : BaseEntity
 			? throw new DomainInvariantException(
 				$"A descrição da imagem excede o limite de {LimiteDaDescricaoDaImagem} caracteres.")
 			: aparada;
+	}
+
+	private static List<Guid> ValidarSetoresDoPublico(Visibilidade visibilidade, IReadOnlyCollection<Guid>? setores)
+	{
+		var lista = setores?.ToList() ?? [];
+
+		if (visibilidade != Visibilidade.SetoresEscolhidos)
+		{
+			return lista.Count == 0
+				? lista
+				: throw new DomainInvariantException("Só uma publicação com setores escolhidos tem público por setor.");
+		}
+
+		if (lista.Count == 0)
+		{
+			throw new DomainInvariantException("Escolha pelo menos um setor para o público.");
+		}
+
+		if (lista.Count > MaximoDeSetoresDoPublico)
+		{
+			throw new DomainInvariantException(
+				$"O público admite no máximo {MaximoDeSetoresDoPublico} setores.");
+		}
+
+		if (lista.Contains(Guid.Empty) || lista.Distinct().Count() != lista.Count)
+		{
+			throw new DomainInvariantException("O público tem setor inválido ou repetido.");
+		}
+
+		return lista;
+	}
+
+	private void SubstituirSetoresDoPublico(List<Guid> setores)
+	{
+		_setoresDoPublico.Clear();
+		_setoresDoPublico.AddRange(setores.Select(setorId => new SetorDoPublico(Id, setorId)));
 	}
 
 	private static void Validar(string titulo, DateTimeOffset publicadoEm, DateTimeOffset? expiraEm)

@@ -11,4 +11,7 @@ public enum Visibilidade
 
 	/// <summary>Qualquer pessoa autenticada da instituição.</summary>
 	Empresa = 1,
+
+	/// <summary>Apenas quem tem a Role de algum dos setores escolhidos (só publicações do mural, não documentos).</summary>
+	SetoresEscolhidos = 2,
 }

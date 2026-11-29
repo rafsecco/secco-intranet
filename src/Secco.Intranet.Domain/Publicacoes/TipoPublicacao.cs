@@ -11,4 +11,7 @@ public enum TipoPublicacao
 
 	/// <summary>Notícia institucional.</summary>
 	Noticia = 2,
+
+	/// <summary>Votação ligada à publicação.</summary>
+	Votacao = 3,
 }

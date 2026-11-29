@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Secco.Intranet.Domain;
+using Secco.Intranet.Domain.Documentos;
 using Secco.Intranet.Domain.Publicacoes;
 using Secco.SharedKernel.Exceptions;
 using Xunit;
@@ -185,5 +186,119 @@ public class PublicacaoTests
 		publicacao.AtualizadoEm.Should().NotBeNull();
 		publicacao.Titulo.Should().Be("Novo título");
 		publicacao.Visibilidade.Should().Be(Visibilidade.Setor);
+	}
+
+	private static Publicacao CriarComSetores(Visibilidade visibilidade, IReadOnlyCollection<Guid>? setores) =>
+		new(Guid.NewGuid(), "Título", "Corpo", TipoPublicacao.Aviso, visibilidade,
+			PrioridadePublicacao.Normal, Agora, null, "teste", setores);
+
+	[Fact]
+	public void SetoresEscolhidos_SemSetor_Lanca()
+	{
+		var criar = () => CriarComSetores(Visibilidade.SetoresEscolhidos, []);
+
+		criar.Should().Throw<DomainInvariantException>();
+	}
+
+	[Fact]
+	public void SetoresEscolhidos_51_Lanca()
+	{
+		var setores = Enumerable.Range(0, Publicacao.MaximoDeSetoresDoPublico + 1).Select(_ => Guid.NewGuid()).ToList();
+
+		var criar = () => CriarComSetores(Visibilidade.SetoresEscolhidos, setores);
+
+		criar.Should().Throw<DomainInvariantException>();
+	}
+
+	[Fact]
+	public void SetoresEscolhidos_Repetido_Lanca()
+	{
+		var setor = Guid.NewGuid();
+
+		var criar = () => CriarComSetores(Visibilidade.SetoresEscolhidos, [setor, setor]);
+
+		criar.Should().Throw<DomainInvariantException>();
+	}
+
+	[Fact]
+	public void SetoresEscolhidos_Validos_Guarda()
+	{
+		var a = Guid.NewGuid();
+		var b = Guid.NewGuid();
+
+		var publicacao = CriarComSetores(Visibilidade.SetoresEscolhidos, [a, b]);
+
+		publicacao.SetoresDoPublico.Select(s => s.SetorId).Should().BeEquivalentTo([a, b]);
+		publicacao.SetoresDoPublico.Should().OnlyContain(s => s.PublicacaoId == publicacao.Id);
+	}
+
+	[Theory]
+	[InlineData(Visibilidade.Setor)]
+	[InlineData(Visibilidade.Empresa)]
+	public void OutraVisibilidade_ComSetores_Lanca(Visibilidade visibilidade)
+	{
+		var criar = () => CriarComSetores(visibilidade, [Guid.NewGuid()]);
+
+		criar.Should().Throw<DomainInvariantException>();
+	}
+
+	[Fact]
+	public void Editar_TrocaOsSetoresDoPublico()
+	{
+		var antigo = Guid.NewGuid();
+		var novo = Guid.NewGuid();
+		var publicacao = CriarComSetores(Visibilidade.SetoresEscolhidos, [antigo]);
+
+		publicacao.Editar("T", "C", TipoPublicacao.Aviso, Visibilidade.SetoresEscolhidos,
+			PrioridadePublicacao.Normal, Agora, null, [novo]);
+
+		publicacao.SetoresDoPublico.Select(s => s.SetorId).Should().BeEquivalentTo([novo]);
+	}
+
+	[Fact]
+	public void Editar_ParaOutraVisibilidade_LimpaOsSetores()
+	{
+		var publicacao = CriarComSetores(Visibilidade.SetoresEscolhidos, [Guid.NewGuid()]);
+
+		publicacao.Editar("T", "C", TipoPublicacao.Aviso, Visibilidade.Empresa,
+			PrioridadePublicacao.Normal, Agora, null);
+
+		publicacao.SetoresDoPublico.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void Editar_SetoresInvalidos_NaoMudaNada()
+	{
+		var antigo = Guid.NewGuid();
+		var publicacao = CriarComSetores(Visibilidade.SetoresEscolhidos, [antigo]);
+
+		var editar = () => publicacao.Editar("Outro", "C", TipoPublicacao.Aviso, Visibilidade.SetoresEscolhidos,
+			PrioridadePublicacao.Normal, Agora, null, []);
+
+		editar.Should().Throw<DomainInvariantException>();
+		publicacao.Titulo.Should().Be("Título");
+		publicacao.SetoresDoPublico.Select(s => s.SetorId).Should().BeEquivalentTo([antigo]);
+	}
+
+	[Fact]
+	public void Documento_ComSetoresEscolhidos_Lanca()
+	{
+		var criar = () => new Documento(
+			DonoDeDocumento.DoSetor(Guid.NewGuid()), "Política", null, "p.pdf", "application/pdf", 10,
+			Visibilidade.SetoresEscolhidos, "caminho", "chave", "quem");
+
+		criar.Should().Throw<DomainInvariantException>();
+	}
+
+	[Fact]
+	public void Documento_AlterarParaSetoresEscolhidos_Lanca()
+	{
+		var documento = new Documento(
+			DonoDeDocumento.DoSetor(Guid.NewGuid()), "Política", null, "p.pdf", "application/pdf", 10,
+			Visibilidade.Setor, "caminho", "chave", "quem");
+
+		var alterar = () => documento.AlterarVisibilidade(Visibilidade.SetoresEscolhidos);
+
+		alterar.Should().Throw<DomainInvariantException>();
 	}
 }

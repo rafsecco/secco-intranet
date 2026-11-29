@@ -57,6 +57,7 @@ public sealed class Documento : BaseEntity
 		int ordem = 0)
 	{
 		ExigirDonoValido(dono);
+		ExigirVisibilidadeSuportada(visibilidade);
 
 		if (string.IsNullOrWhiteSpace(titulo))
 		{
@@ -200,12 +201,22 @@ public sealed class Documento : BaseEntity
 	/// <exception cref="DomainInvariantException">Se for um grupo e a visibilidade não for <see cref="Visibilidade.Setor"/>.</exception>
 	public void AlterarVisibilidade(Visibilidade visibilidade)
 	{
+		ExigirVisibilidadeSuportada(visibilidade);
+
 		if (EhGrupo && visibilidade != Visibilidade.Setor)
 		{
 			throw new DomainInvariantException("Um grupo só pode ter visibilidade de setor.");
 		}
 
 		Visibilidade = visibilidade;
+	}
+
+	private static void ExigirVisibilidadeSuportada(Visibilidade visibilidade)
+	{
+		if (visibilidade == Visibilidade.SetoresEscolhidos)
+		{
+			throw new DomainInvariantException("Documentos não suportam visibilidade por setores escolhidos.");
+		}
 	}
 
 	/// <summary>Edita os metadados de exibição, valendo para arquivo e grupo.</summary>
