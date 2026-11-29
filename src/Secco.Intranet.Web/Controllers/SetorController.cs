@@ -6,13 +6,16 @@ using Secco.Intranet.Application.Publicacoes;
 using Secco.Intranet.Application.Publicacoes.Notificacao;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Application.Vencimentos;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Domain.Menu;
+using Secco.Intranet.Domain.Publicacoes;
 using Secco.Intranet.Web.Models;
 using Secco.Intranet.Web.Models.Documentos;
 using Secco.Intranet.Web.Models.Publicacoes;
 using Secco.Intranet.Web.Models.Vencimentos;
 using Secco.Intranet.Web.Navigation;
 using Secco.Intranet.Web.ViewComponents;
+using Secco.Intranet.Web.Votacoes;
 using Secco.SharedKernel.Constants;
 using Secco.SharedKernel.Pagination;
 
@@ -43,6 +46,9 @@ namespace Secco.Intranet.Web.Controllers;
 /// <param name="responsaveisHandler">Nomes de quem pode ser responsável, para a coluna da lista.</param>
 /// <param name="acesso">Checagens de leitura, escrita e recurso ligado, compartilhadas com os demais controllers de recurso do setor.</param>
 /// <param name="resolverCaminho">Resolução de caminho na árvore de itens de menu do setor.</param>
+/// <param name="searchSetores">Setores ativos, para a lista de "Setores escolhidos" do formulário de aviso.</param>
+/// <param name="obterResultadoDaVotacao">Dados da votação existente, para preencher o formulário de edição.</param>
+/// <param name="requisicaoDeVotacao">Quem organiza a votação nesta requisição.</param>
 [Route("{slug:" + SlugDeSetorRouteConstraint.Nome + "}")]
 public sealed class SetorController(
 	GetSetorBySlugHandler getSetorHandler,
@@ -63,8 +69,13 @@ public sealed class SetorController(
 	ListarVencimentosDoSetorHandler listarVencimentosHandler,
 	ListarResponsaveisPossiveisHandler responsaveisHandler,
 	AcessoAoRecursoDoSetor acesso,
-	ResolverCaminhoDeMenuHandler resolverCaminho) : Controller
+	ResolverCaminhoDeMenuHandler resolverCaminho,
+	SearchSetoresHandler searchSetores,
+	ObterResultadoDaVotacaoHandler obterResultadoDaVotacao,
+	EleitorDaRequisicao requisicaoDeVotacao) : Controller
 {
+	private const int LimiteSetoresDoFormulario = 200;
+
 	// 11 arquivos de 10 MB (destaque e 10 imagens do texto) mais os campos de texto.
 	private const long LimiteDaRequisicaoDeAviso = 128L * 1024 * 1024;
 
@@ -513,12 +524,16 @@ public sealed class SetorController(
 		string titulo;
 		RelatorioDeNotificacao? relatorio = null;
 
+		// Os dados da votação só valem com o tipo Votação; nos demais tipos o formulário os ignora.
+		var votacao = form.Tipo == TipoPublicacao.Votacao ? DadosDaVotacaoDoFormulario(form) : null;
+
 		if (form.Id == Guid.Empty)
 		{
 			var publicado = await publicarPublicacaoHandler.HandleAsync(
 				new PublicarPublicacaoCommand(slug, form.Titulo, form.Corpo, form.Tipo, form.Visibilidade,
 					form.Prioridade, publicadoEm, expiraEm, User.Identity?.Name ?? "desconhecido",
-					IdDoUsuarioAtual(), imagem, form.ImagemDescricao, ImagensDoTexto: imagensDoTexto),
+					IdDoUsuarioAtual(), imagem, form.ImagemDescricao, ImagensDoTexto: imagensDoTexto,
+					SetoresDoPublico: form.SetoresDoPublico, Votacao: votacao),
 				cancellationToken).ConfigureAwait(false);
 
 			if (publicado.IsFailure)
@@ -536,7 +551,8 @@ public sealed class SetorController(
 				new EditarPublicacaoCommand(
 					form.Id, await SlugsComEscritaAsync(cancellationToken).ConfigureAwait(false), exigirVinculo,
 					form.Titulo, form.Corpo, form.Tipo, form.Visibilidade, form.Prioridade,
-					publicadoEm, expiraEm, imagem, form.ImagemDescricao, form.RemoverImagem, imagensDoTexto),
+					publicadoEm, expiraEm, imagem, form.ImagemDescricao, form.RemoverImagem, imagensDoTexto,
+					SetoresDoPublico: form.SetoresDoPublico, Votacao: votacao),
 				cancellationToken).ConfigureAwait(false);
 
 			if (editado.IsFailure)
@@ -551,6 +567,19 @@ public sealed class SetorController(
 		TempData[FeedbackViewComponent.ChaveDaMensagem] = MensagemDeSalvamento.Montar(titulo, relatorio);
 
 		return VoltarPara(slug, resolucao);
+	}
+
+	/// <summary>Opções (uma por linha, sem linhas vazias), tipo e prazo da votação como vieram do formulário.</summary>
+	private static DadosDaVotacao DadosDaVotacaoDoFormulario(PublicacaoFormViewModel form)
+	{
+		var opcoes = (form.OpcoesDaVotacao ?? string.Empty)
+			.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+		DateTimeOffset? encerraEm = form.EncerraEm is null
+			? null
+			: new DateTimeOffset(form.EncerraEm.Value, DateTimeOffset.Now.Offset);
+
+		return new DadosDaVotacao(opcoes, form.VotacaoSecreta, form.VotacaoMultiplaEscolha, encerraEm);
 	}
 
 	/// <summary>Tira um aviso de circulação.</summary>
@@ -744,12 +773,27 @@ public sealed class SetorController(
 					PublicadoEm = alvo.PublicadoEm.ToLocalTime().DateTime,
 					ExpiraEm = alvo.ExpiraEm?.ToLocalTime().DateTime,
 					ImagemDescricao = alvo.ImagemDescricao,
+					SetoresDoPublico = [.. alvo.SetoresDoPublico.Select(s => s.Id)],
 				};
+
+				await PreencherVotacaoAsync(form, alvo, cancellationToken).ConfigureAwait(false);
 			}
 		}
 
 		// Recalculado do que está guardado, nunca do que veio no formulário.
 		form.TemImagem = form.Id != Guid.Empty && lista.Any(p => p.Id == form.Id && p.TemImagem);
+		form.TemVotacao = form.Id != Guid.Empty && lista.Any(p => p.Id == form.Id && p.VotacaoId is not null);
+
+		IReadOnlyList<SetorDto> setoresDisponiveis = [];
+
+		if (podePublicar)
+		{
+			var ativos = await searchSetores
+				.HandleAsync(new SetorSearchCriteria(ApenasAtivos: true, Page: new PageRequest(1, LimiteSetoresDoFormulario)), cancellationToken)
+				.ConfigureAwait(false);
+
+			setoresDisponiveis = ativos.IsSuccess ? [.. ativos.Value.Items] : [];
+		}
 
 		return new SetorAvisosViewModel(
 			setor,
@@ -759,7 +803,30 @@ public sealed class SetorController(
 			DateTimeOffset.UtcNow,
 			resolucao.No.Nome,
 			Trilho(setor, resolucao),
-			Url.Action(nameof(Resolver), new { slug = setor.Slug, caminho = string.Join('/', resolucao.CaminhoCompleto) })!);
+			Url.Action(nameof(Resolver), new { slug = setor.Slug, caminho = string.Join('/', resolucao.CaminhoCompleto) })!,
+			setoresDisponiveis);
+	}
+
+	/// <summary>Traz opções, tipo e prazo da votação existente para o formulário de edição.</summary>
+	private async Task PreencherVotacaoAsync(PublicacaoFormViewModel form, PublicacaoDto alvo, CancellationToken cancellationToken)
+	{
+		if (alvo.VotacaoId is null)
+		{
+			return;
+		}
+
+		var organizador = await requisicaoDeVotacao.OrganizadorAsync(User, cancellationToken).ConfigureAwait(false);
+		var resultado = await obterResultadoDaVotacao.HandleAsync(alvo.Id, organizador, cancellationToken).ConfigureAwait(false);
+
+		if (resultado.IsFailure)
+		{
+			return;
+		}
+
+		form.OpcoesDaVotacao = string.Join(Environment.NewLine, resultado.Value.Opcoes.Select(o => o.Texto));
+		form.VotacaoSecreta = resultado.Value.Secreta;
+		form.VotacaoMultiplaEscolha = resultado.Value.MultiplaEscolha;
+		form.EncerraEm = resultado.Value.EncerraEm?.ToLocalTime().DateTime;
 	}
 
 	private Task<bool> PodeLerAsync(string slug, CancellationToken cancellationToken) =>

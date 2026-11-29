@@ -17,6 +17,8 @@
 
     var editando = Model.Form.Id != Guid.Empty;
 
+    var etiquetaDeVotacao = new BadgeModel("Votação", BadgeVariante.Neutro);
+
     string? urlDaImagem(Guid id) => Url.Action("Imagem", "Mural", new { id });
 
     BadgeModel Etiqueta(PublicacaoDto publicacao)
@@ -62,7 +64,55 @@
                         <option value="@((int)TipoPublicacao.Aviso)">Aviso</option>
                         <option value="@((int)TipoPublicacao.Evento)">Evento</option>
                         <option value="@((int)TipoPublicacao.Noticia)">Notícia</option>
+                        <option value="@((int)TipoPublicacao.Votacao)">Votação</option>
                     </select>
+                </div>
+
+                <div class="col-12" data-votacao-campos="@((int)TipoPublicacao.Votacao)">
+                    <div class="sc-panel sc-votacao__campos">
+                        <h3 class="h6 mb-3">Votação</h3>
+
+                        <label class="form-label" asp-for="Form.OpcoesDaVotacao">Opções</label>
+                        <textarea class="form-control" asp-for="Form.OpcoesDaVotacao" rows="4"></textarea>
+                        <div class="form-text">Uma opção por linha, de 2 a 10.</div>
+                        <span class="text-danger" asp-validation-for="Form.OpcoesDaVotacao"></span>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-4">
+                                @if (Model.Form.TemVotacao)
+                                {
+                                    <input type="hidden" asp-for="Form.VotacaoSecreta" />
+                                    <div class="form-check">
+                                        <input class="form-check-input" id="votacao-secreta-fixa" type="checkbox" checked="@Model.Form.VotacaoSecreta" disabled />
+                                        <label class="form-check-label" for="votacao-secreta-fixa">Votação secreta</label>
+                                    </div>
+                                    <div class="form-text">Aberta ou secreta não muda depois de criada.</div>
+                                }
+                                else
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" asp-for="Form.VotacaoSecreta" />
+                                        <label class="form-check-label" asp-for="Form.VotacaoSecreta">Votação secreta</label>
+                                    </div>
+                                    <div class="form-text">Ninguém, nem quem organiza, vê quem votou em quê.</div>
+                                }
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" asp-for="Form.VotacaoMultiplaEscolha" />
+                                    <label class="form-check-label" asp-for="Form.VotacaoMultiplaEscolha">Permitir mais de uma escolha</label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label" asp-for="Form.EncerraEm">Encerra em</label>
+                                <input class="form-control" type="text" asp-for="Form.EncerraEm" value="@CampoDeData.Valor(ViewData.ModelState, "Form.EncerraEm", Formato.DataEHora(Model.Form.EncerraEm))"
+                                       placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" inputmode="numeric" maxlength="16" autocomplete="off" />
+                                <div class="form-text">Deixe em branco para votar sem prazo.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="col-12">
@@ -108,7 +158,25 @@
                     <select class="form-select" asp-for="Form.Visibilidade">
                         <option value="@((int)Visibilidade.Empresa)">Toda a empresa</option>
                         <option value="@((int)Visibilidade.Setor)">Somente este setor</option>
+                        <option value="@((int)Visibilidade.SetoresEscolhidos)">Setores escolhidos</option>
                     </select>
+                </div>
+
+                <div class="col-12" data-votacao-setores="@((int)Visibilidade.SetoresEscolhidos)">
+                    <fieldset class="sc-votacao__setores">
+                        <legend class="form-label">Setores que podem ver</legend>
+                        <div class="sc-votacao__setores-lista">
+                            @foreach (var disponivel in Model.SetoresDisponiveis ?? [])
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" id="setor-publico-@disponivel.Id" name="Form.SetoresDoPublico" type="checkbox" value="@disponivel.Id"
+                                           checked="@(Model.Form.SetoresDoPublico?.Contains(disponivel.Id) == true)" />
+                                    <label class="form-check-label" for="setor-publico-@disponivel.Id">@disponivel.Nome</label>
+                                </div>
+                            }
+                        </div>
+                        <div class="form-text">Vale só com "Setores escolhidos". Quem escreve neste setor sempre vê o que publica.</div>
+                    </fieldset>
                 </div>
 
                 <div class="col-md-4">
@@ -182,26 +250,41 @@ else
                     <span class="sc-list__sub">
                         <span class="sc-meta">@Formato.DataEHora(publicacao.PublicadoEm.ToLocalTime().DateTime)</span>
                         <partial name="_Badge" model="etiqueta" />
+                        @if (publicacao.Tipo == TipoPublicacao.Votacao)
+                        {
+                            <partial name="_Badge" model="etiquetaDeVotacao" />
+                        }
                     </span>
                 </div>
-                @if (Model.PodePublicar && publicacao.Ativo)
+                @if (Model.PodePublicar && (publicacao.Ativo || publicacao.Tipo == TipoPublicacao.Votacao))
                 {
                     <div class="sc-list__actions d-flex gap-1">
-                        <a class="btn btn-outline-secondary btn-sm"
-                           href="@Model.Endereco?editar=@publicacao.Id"
-                           title="Editar @publicacao.Titulo">
-                            <i class="bi bi-pencil" aria-hidden="true"></i>
-                            Editar
-                            <span class="visually-hidden">@publicacao.Titulo</span>
-                        </a>
-                        <form method="post" asp-action="ArquivarAviso"
-                              asp-route-slug="@Model.Setor.Slug" asp-route-id="@publicacao.Id">
-                            <button class="btn btn-outline-secondary btn-sm" type="submit"
-                                    title="Arquivar @publicacao.Titulo">
-                                <i class="bi bi-archive" aria-hidden="true"></i>
-                                <span class="visually-hidden">Arquivar @publicacao.Titulo</span>
-                            </button>
-                        </form>
+                        @if (publicacao.Tipo == TipoPublicacao.Votacao)
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Resultado", "Votacoes", new { id = publicacao.Id })">
+                                <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                                Resultado
+                                <span class="visually-hidden">@publicacao.Titulo</span>
+                            </a>
+                        }
+                        @if (publicacao.Ativo)
+                        {
+                            <a class="btn btn-outline-secondary btn-sm"
+                               href="@Model.Endereco?editar=@publicacao.Id"
+                               title="Editar @publicacao.Titulo">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                Editar
+                                <span class="visually-hidden">@publicacao.Titulo</span>
+                            </a>
+                            <form method="post" asp-action="ArquivarAviso"
+                                  asp-route-slug="@Model.Setor.Slug" asp-route-id="@publicacao.Id">
+                                <button class="btn btn-outline-secondary btn-sm" type="submit"
+                                        title="Arquivar @publicacao.Titulo">
+                                    <i class="bi bi-archive" aria-hidden="true"></i>
+                                    <span class="visually-hidden">Arquivar @publicacao.Titulo</span>
+                                </button>
+                            </form>
+                        }
                     </div>
                 }
             </li>
@@ -212,4 +295,5 @@ else
 @section Scripts {
     <script src="~/_content/Secco.Intranet.Themes.Vertical/vendor/js/editor-tiptap.js" asp-append-version="true"></script>
     <script src="~/_content/Secco.Intranet.Themes.Vertical/js/editor.js" asp-append-version="true"></script>
+    <script src="~/_content/Secco.Intranet.Themes.Vertical/js/votacao.js" asp-append-version="true"></script>
 }

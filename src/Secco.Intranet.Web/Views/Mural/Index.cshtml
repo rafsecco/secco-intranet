@@ -8,6 +8,7 @@
     {
         TipoPublicacao.Aviso => "Aviso",
         TipoPublicacao.Evento => "Evento",
+        TipoPublicacao.Votacao => "Votação",
         _ => "Notícia",
     };
 
@@ -23,6 +24,7 @@
         ("Avisos", TipoPublicacao.Aviso),
         ("Eventos", TipoPublicacao.Evento),
         ("Notícias", TipoPublicacao.Noticia),
+        ("Votações", TipoPublicacao.Votacao),
     };
 
     var vazio = Model.Filtro is null
@@ -65,26 +67,38 @@ else
         {
             var urgente = publicacao.Prioridade == PrioridadePublicacao.Urgente;
 
+            // A votação leva o texto da publicação para dentro do próprio bloco.
+            var corpo = publicacao.Votacao is null
+                ? publicacao.Corpo
+                : await Html.PartialAsync("_Votacao", new VotacaoNoCartaoViewModel(
+                    publicacao.Id,
+                    publicacao.Votacao,
+                    publicacao.Corpo,
+                    publicacao.PodeOrganizar,
+                    Context.Request.Path + Context.Request.QueryString.Value));
+
             var card = new CardModel(
                 Titulo: publicacao.Titulo,
                 Meta: $"{Rotulo(publicacao.Tipo)} · {publicacao.PublicadoEm.ToLocalTime():dd/MM/yyyy}",
                 SetorSlug: publicacao.SetorSlug,
                 SetorNome: publicacao.SetorNome,
-                Corpo: publicacao.Corpo,
+                Corpo: corpo,
                 Imagem: publicacao.ImagemUrl is null
                     ? null
                     : new CardImagemModel(publicacao.ImagemUrl, publicacao.ImagemDescricao));
 
-            if (urgente)
-            {
-                <div class="sc-urgente">
+            <div id="publicacao-@publicacao.Id">
+                @if (urgente)
+                {
+                    <div class="sc-urgente">
+                        <partial name="_Card" model="card" />
+                    </div>
+                }
+                else
+                {
                     <partial name="_Card" model="card" />
-                </div>
-            }
-            else
-            {
-                <partial name="_Card" model="card" />
-            }
+                }
+            </div>
         }
     </div>
 

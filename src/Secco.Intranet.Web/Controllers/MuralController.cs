@@ -4,10 +4,12 @@ using Secco.Intranet.Application.Documentos;
 using Secco.Intranet.Application.Publicacoes;
 using Secco.Intranet.Application.Publicacoes.Notificacao;
 using Secco.Intranet.Application.Setores;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Domain.Publicacoes;
 using Secco.Intranet.Web.Conteudo;
 using Secco.Intranet.Web.Models.Mural;
 using Secco.Intranet.Web.Navigation;
+using Secco.Intranet.Web.Votacoes;
 using Secco.SDK.AspNetCore.Tenancy;
 using Secco.SharedKernel.Pagination;
 using Secco.SharedKernel.Results;
@@ -85,12 +87,14 @@ public sealed class MuralController(
 				PagedResult.Empty<PublicacaoViewModel>(new PageRequest(page)), tipo));
 		}
 
+		var leitura = await SlugsComLeituraAsync(cancellationToken).ConfigureAwait(false);
+
 		var resultado = await serviceProvider
 			.GetRequiredService<ListarMuralHandler>()
 			.HandleAsync(
 				new MuralQuery(
 					tipo,
-					await SlugsComLeituraAsync(cancellationToken).ConfigureAwait(false),
+					leitura,
 					ExigirVisibilidade: !AcessoAdministrativo.ModoAbertoDeDev(environment, configuration),
 					page),
 				cancellationToken)
@@ -99,8 +103,14 @@ public sealed class MuralController(
 		// A consulta não tem caminho de falha de negócio: o handler sempre devolve sucesso.
 		var pagina = resultado.Value;
 
+		// Só as publicações que o Mural acabou de listar para este leitor: o handler de votações confia nisso.
+		var (votacoes, organizador) = await VotacoesDoMuralAsync(pagina.Items, leitura, cancellationToken).ConfigureAwait(false);
+
 		var itens = pagina.Items
-			.Select(publicacao => ParaViewModel(publicacao))
+			.Select(publicacao => ParaViewModel(
+				publicacao,
+				votacoes.GetValueOrDefault(publicacao.Id),
+				organizador is not null && EleitorDaRequisicao.Pode(organizador, publicacao.SetorSlug)))
 			.ToList();
 
 		return View(new MuralViewModel(
@@ -142,6 +152,9 @@ public sealed class MuralController(
 			.ConfigureAwait(false))
 			.Contains(publicacao.SetorSlug);
 
+		// Já autorizada pelo handler da publicação acima: é a única que o detalhe entrega ao de votações.
+		var (votacoes, organizador) = await VotacoesDoMuralAsync([publicacao], await SlugsComLeituraAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
 		var entrega = administraOSetor
 			? await serviceProvider
 				.GetRequiredService<IConsultaDeEntregas>()
@@ -150,12 +163,42 @@ public sealed class MuralController(
 			: null;
 
 		return View(new PublicacaoDetalheViewModel(
-			ParaViewModel(publicacao),
+			ParaViewModel(
+				publicacao,
+				votacoes.GetValueOrDefault(publicacao.Id),
+				organizador is not null && EleitorDaRequisicao.Pode(organizador, publicacao.SetorSlug)),
 			entrega));
 	}
 
+	/// <summary>
+	/// Votações das publicações dadas, como o leitor as vê, e quem organiza. Vazio sem votação na lista
+	/// ou sem leitor identificado — não há como votar sem saber quem é.
+	/// </summary>
+	private async Task<(IReadOnlyDictionary<Guid, VotacaoNoMuralDto> Votacoes, Organizador? Organizador)> VotacoesDoMuralAsync(
+		IEnumerable<PublicacaoDto> publicacoes,
+		IReadOnlyList<string> slugsComLeitura,
+		CancellationToken cancellationToken)
+	{
+		var ids = publicacoes.Where(publicacao => publicacao.Tipo == TipoPublicacao.Votacao).Select(publicacao => publicacao.Id).ToList();
+		var requisicao = ids.Count == 0 ? null : serviceProvider.GetRequiredService<EleitorDaRequisicao>();
+
+		if (requisicao?.MontarParaLeitura(User, slugsComLeitura) is not { } eleitor)
+		{
+			return (new Dictionary<Guid, VotacaoNoMuralDto>(), null);
+		}
+
+		var votacoes = await serviceProvider
+			.GetRequiredService<MontarVotacoesDoMuralHandler>()
+			.HandleAsync(ids, eleitor, cancellationToken)
+			.ConfigureAwait(false);
+
+		var organizador = await requisicao.OrganizadorAsync(User, cancellationToken).ConfigureAwait(false);
+
+		return (votacoes, organizador);
+	}
+
 	// Corpo vazio vira nulo: o card não desenha um bloco de texto sem texto.
-	private PublicacaoViewModel ParaViewModel(PublicacaoDto publicacao) =>
+	private PublicacaoViewModel ParaViewModel(PublicacaoDto publicacao, VotacaoNoMuralDto? votacao, bool podeOrganizar) =>
 		new(
 			publicacao.Id,
 			publicacao.Titulo,
@@ -166,7 +209,9 @@ public sealed class MuralController(
 			publicacao.SetorNome,
 			publicacao.SetorSlug,
 			publicacao.TemImagem ? Url.Action(nameof(Imagem), "Mural", new { id = publicacao.Id }) : null,
-			publicacao.ImagemDescricao);
+			publicacao.ImagemDescricao,
+			votacao,
+			podeOrganizar);
 
 	/// <summary>
 	/// Entrega a imagem da publicação decifrada. <c>no-cache</c> + <c>ETag</c>: o navegador sempre

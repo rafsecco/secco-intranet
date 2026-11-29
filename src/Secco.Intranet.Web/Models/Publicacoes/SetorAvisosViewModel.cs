@@ -70,6 +70,32 @@ public sealed class PublicacaoFormViewModel
 	[DisplayFormat(DataFormatString = "{0:yyyy-MM-ddTHH:mm}", ApplyFormatInEditMode = true)]
 	public DateTime? ExpiraEm { get; set; }
 
+	/// <summary>
+	/// Setores do público, só com a visibilidade "Setores escolhidos" (o nome do campo é o que o
+	/// formulário envia: uma caixa por setor).
+	/// </summary>
+	public List<Guid>? SetoresDoPublico { get; set; }
+
+	/// <summary>Opções da votação, uma por linha; só vale com o tipo Votação.</summary>
+	[StringLength(4_000, ErrorMessage = "As opções da votação passam de 4000 caracteres.")]
+	public string? OpcoesDaVotacao { get; set; }
+
+	/// <summary>Votação secreta; não muda depois de criada.</summary>
+	public bool VotacaoSecreta { get; set; }
+
+	/// <summary>Permite escolher mais de uma opção.</summary>
+	public bool VotacaoMultiplaEscolha { get; set; }
+
+	/// <summary>Prazo da votação; vazio é sem prazo.</summary>
+	[DataType(DataType.DateTime)]
+	public DateTime? EncerraEm { get; set; }
+
+	/// <summary>
+	/// Se a publicação em edição já é uma votação (o tipo secreta/aberta então não muda). Só de exibição:
+	/// o controller o recalcula a partir do que está guardado.
+	/// </summary>
+	public bool TemVotacao { get; set; }
+
 	private static DateTime TruncarNoMinuto(DateTime valor) =>
 		valor.AddTicks(-(valor.Ticks % TimeSpan.TicksPerMinute));
 }
@@ -83,6 +109,7 @@ public sealed class PublicacaoFormViewModel
 /// <param name="Titulo">Nome do item da árvore que abriu a página.</param>
 /// <param name="Trilho">Setor e ancestrais do item ("Financeiro › Relatórios"), para o subtítulo.</param>
 /// <param name="Endereco">Endereço da própria aba, base do link "Editar" e do "Cancelar".</param>
+/// <param name="SetoresDisponiveis">Setores ativos que o formulário oferece em "Setores escolhidos".</param>
 public sealed record SetorAvisosViewModel(
 	SetorDto Setor,
 	IReadOnlyList<PublicacaoDto> Publicacoes,
@@ -91,4 +118,5 @@ public sealed record SetorAvisosViewModel(
 	DateTimeOffset Agora,
 	string Titulo,
 	string Trilho,
-	string Endereco);
+	string Endereco,
+	IReadOnlyList<SetorDto>? SetoresDisponiveis = null);

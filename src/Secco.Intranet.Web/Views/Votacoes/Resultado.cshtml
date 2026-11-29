@@ -1,0 +1,88 @@
+@model Secco.Intranet.Web.Models.Votacoes.ResultadoDaVotacaoViewModel
+@{
+	var resultado = Model.Resultado;
+
+	ViewData["Title"] = $"Resultado · {resultado.Pergunta}";
+
+	var cabecalho = new PageHeaderModel(
+		resultado.Pergunta,
+		$"Resultado da votação · {(resultado.Secreta ? "Secreta" : "Aberta")}",
+		resultado.SetorSlug,
+		new[] { new PageActionModel("Voltar ao mural", Url.Action("Index", "Mural")!, "bi-arrow-left") });
+
+	string Participantes(int total) => total == 1 ? "1 participante" : $"{total} participantes";
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel sc-votacao sc-votacao--resultado @SetorHue.Classe(resultado.SetorSlug)">
+	<p class="sc-votacao__meta">
+		<span class="sc-votacao__etiqueta">Votação · @(resultado.Secreta ? "Secreta" : "Aberta")</span>
+		@if (resultado.Encerrada)
+		{
+			<span class="sc-votacao__estado">Votação encerrada</span>
+		}
+		else if (resultado.EncerraEm is not null)
+		{
+			<span>Encerra em @Formato.DataEHora(resultado.EncerraEm.Value.ToLocalTime().DateTime)</span>
+		}
+		else
+		{
+			<span>Sem prazo</span>
+		}
+		<span>@Participantes(resultado.Participantes)</span>
+		@if (resultado.MultiplaEscolha)
+		{
+			<span>Mais de uma escolha por pessoa</span>
+		}
+	</p>
+
+	<ul class="sc-votacao__opcoes sc-votacao__opcoes--resultado">
+		@foreach (var opcao in resultado.Opcoes)
+		{
+			<li class="sc-votacao__opcao">
+				<div class="sc-votacao__linha">
+					<span class="sc-votacao__texto">@opcao.Texto</span>
+					<span class="sc-votacao__contagem">@opcao.Votos</span>
+				</div>
+				<div class="sc-votacao__trilho" aria-hidden="true">
+					<div class="sc-votacao__barra @Model.ClasseDaBarra(opcao.Votos)"></div>
+				</div>
+				@if (opcao.QuemVotou is { Count: > 0 })
+				{
+					<p class="sc-votacao__quem">@string.Join(", ", opcao.QuemVotou)</p>
+				}
+			</li>
+		}
+	</ul>
+
+	@if (resultado.Secreta)
+	{
+		<p class="sc-votacao__frase">Votação secreta: só os números ficam guardados, sem ligação entre pessoa e opção.</p>
+	}
+</div>
+
+@if (!resultado.Encerrada)
+{
+	<div class="sc-panel mt-3">
+		<h2 class="h6 mb-3">Prazo e encerramento</h2>
+
+		<form method="post" asp-controller="Votacoes" asp-action="Prazo" asp-route-id="@resultado.PublicacaoId" class="row g-2 align-items-end mb-3">
+			<div class="col-md-4">
+				<label class="form-label" for="encerraEm">Encerra em</label>
+				<input class="form-control" type="text" id="encerraEm" name="encerraEm"
+					   value="@(resultado.EncerraEm is null ? string.Empty : Formato.DataEHora(resultado.EncerraEm.Value.ToLocalTime().DateTime))"
+					   placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" inputmode="numeric" maxlength="16" autocomplete="off" />
+				<div class="form-text">Deixe em branco para votar sem prazo.</div>
+			</div>
+			<div class="col-auto">
+				<button class="btn btn-outline-secondary" type="submit">Mudar prazo</button>
+			</div>
+		</form>
+
+		<form method="post" asp-controller="Votacoes" asp-action="Encerrar" asp-route-id="@resultado.PublicacaoId"
+			  data-confirmar="Encerrar a votação agora? Ninguém mais poderá votar.">
+			<button class="btn btn-outline-danger" type="submit">Encerrar agora</button>
+		</form>
+	</div>
+}

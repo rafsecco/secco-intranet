@@ -51,6 +51,7 @@ builder.Services.AddScoped<IAtorAtual, AtorDoHttpContext>();
 builder.Services.AddScoped<IPermissoesDeSetor, PermissoesDeSetor>();
 builder.Services.AddScoped<AcessoAoRecursoDoSetor>();
 builder.Services.AddScoped<Secco.Intranet.Web.Processos.QuemAgeDaRequisicao>();
+builder.Services.AddScoped<Secco.Intranet.Web.Votacoes.EleitorDaRequisicao>();
 builder.Services.AddScoped<IPermissoesDeBiblioteca, PermissoesDeBiblioteca>();
 builder.Services.AddScoped<AcessoABiblioteca>();
 

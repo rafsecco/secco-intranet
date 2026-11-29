@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Html;
 using Secco.Intranet.Application.Publicacoes.Notificacao;
+using Secco.Intranet.Application.Votacoes;
 using Secco.Intranet.Domain.Publicacoes;
 using Secco.SharedKernel.Pagination;
 
@@ -16,6 +17,8 @@ namespace Secco.Intranet.Web.Models.Mural;
 /// <param name="SetorSlug">Slug do setor autor.</param>
 /// <param name="ImagemUrl">Endereço da imagem; nulo quando a publicação não tem.</param>
 /// <param name="ImagemDescricao">Descrição da imagem para leitor de tela.</param>
+/// <param name="Votacao">A votação como o leitor a vê; nula quando a publicação não é votação (ou o leitor não é identificado).</param>
+/// <param name="PodeOrganizar">Se o leitor organiza a votação (vê o resultado, encerra, muda o prazo).</param>
 public sealed record PublicacaoViewModel(
 	Guid Id,
 	string Titulo,
@@ -26,7 +29,22 @@ public sealed record PublicacaoViewModel(
 	string SetorNome,
 	string SetorSlug,
 	string? ImagemUrl = null,
-	string? ImagemDescricao = null);
+	string? ImagemDescricao = null,
+	VotacaoNoMuralDto? Votacao = null,
+	bool PodeOrganizar = false);
+
+/// <summary>Modelo do bloco de votação de um cartão do Mural ou da página da publicação.</summary>
+/// <param name="PublicacaoId">Publicação da votação.</param>
+/// <param name="Votacao">A votação como o leitor a vê.</param>
+/// <param name="Corpo">Texto da publicação, desenhado dentro do bloco; nulo quando a página já o mostra.</param>
+/// <param name="PodeOrganizar">Se o leitor organiza a votação.</param>
+/// <param name="Retorno">Caminho local (com a consulta) para onde o voto volta.</param>
+public sealed record VotacaoNoCartaoViewModel(
+	Guid PublicacaoId,
+	VotacaoNoMuralDto Votacao,
+	IHtmlContent? Corpo,
+	bool PodeOrganizar,
+	string Retorno);
 
 /// <summary>Modelo da página do mural.</summary>
 /// <param name="Pagina">Página de publicações.</param>

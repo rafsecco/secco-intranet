@@ -10,6 +10,7 @@
     {
         TipoPublicacao.Aviso => "Aviso",
         TipoPublicacao.Evento => "Evento",
+        TipoPublicacao.Votacao => "Votação",
         _ => "Notícia",
     };
 
@@ -23,6 +24,16 @@
 
     var badgeDoSetor = new BadgeModel(publicacao.SetorNome, BadgeVariante.Setor, publicacao.SetorSlug);
 
+    // A votação leva o texto da publicação para dentro do próprio bloco.
+    var modeloDaVotacao = publicacao.Votacao is null
+        ? null
+        : new VotacaoNoCartaoViewModel(
+            publicacao.Id,
+            publicacao.Votacao,
+            publicacao.Corpo,
+            publicacao.PodeOrganizar,
+            Context.Request.Path + Context.Request.QueryString.Value);
+
     // O corpo NÃO usa o _Card: o card repete título e meta, que é útil numa listagem — onde o
     // título distingue um item entre muitos — e vira duplicata numa página que já tem
     // cabeçalho próprio.
@@ -33,10 +44,16 @@
 
 <partial name="_PageHeader" model="cabecalho" />
 
-<article class="@classes @SetorHue.Classe(publicacao.SetorSlug)">
+<article id="publicacao-@publicacao.Id" class="@classes @SetorHue.Classe(publicacao.SetorSlug)">
     <partial name="_Badge" model="badgeDoSetor" />
 
-    @if (publicacao.Corpo is not null)
+    @if (modeloDaVotacao is not null)
+    {
+        <div class="sc-card__body mt-2">
+            <partial name="_Votacao" model="modeloDaVotacao" />
+        </div>
+    }
+    else if (publicacao.Corpo is not null)
     {
         <div class="sc-card__body mt-2">@publicacao.Corpo</div>
     }

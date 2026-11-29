@@ -1899,3 +1899,174 @@ html.sc-js .sc-nav__sub.is-open {
     flex-basis: 100%;
   }
 }
+
+// --- Votacao: cartao no Mural, formulario e resultado -------------------------------
+// Tudo pelos tokens do tema (claro e escuro). A barra do resultado usa classes de largura em
+// passos de 10% (sc-votacao__barra--40), nunca style embutido: a CSP em Enforce nao deixa.
+.sc-votacao {
+  &__etiqueta {
+    display: inline-block;
+    margin: 0 0 .5rem;
+    padding: .125rem .5rem;
+    border-radius: 999px;
+    background: var(--sc-primary-soft);
+    color: var(--sc-primary);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  &__corpo {
+    margin-bottom: .75rem;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin: 0 0 .75rem;
+    color: var(--sc-text-muted);
+    font-size: .8125rem;
+  }
+
+  &__estado {
+    color: var(--sc-text);
+    font-weight: 600;
+  }
+
+  &__frase {
+    margin: 0 0 .5rem;
+    color: var(--sc-text-muted);
+    font-size: .8125rem;
+  }
+
+  &__grupo {
+    min-width: 0;
+    margin: 0 0 .75rem;
+    padding: 0;
+    border: 0;
+  }
+
+  &__registrado {
+    margin: 0 0 .75rem;
+    color: var(--sc-primary);
+    font-weight: 600;
+  }
+
+  &__organizar {
+    margin: .75rem 0 0;
+    font-size: .875rem;
+  }
+
+  &__link {
+    color: var(--sc-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--sc-primary-hover);
+      text-decoration: underline;
+    }
+  }
+
+  ul.sc-votacao__opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__opcao {
+    min-width: 0;
+  }
+
+  &__escolha {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--bs-border-radius);
+    background: var(--sc-surface);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--sc-surface-muted);
+    }
+  }
+
+  &__texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__contagem {
+    flex: 0 0 auto;
+    color: var(--sc-text-muted);
+    font-family: var(--bs-font-monospace);
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__minha {
+    flex: 0 0 auto;
+    color: var(--sc-primary);
+    font-size: .75rem;
+    font-weight: 600;
+  }
+
+  // Resultado de quem organiza: linha, trilho e barra por opcao.
+  &__linha {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .25rem;
+  }
+
+  &__trilho {
+    height: .5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--sc-surface-muted);
+  }
+
+  &__barra {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--sc-primary);
+  }
+
+  @for $passo from 0 through 10 {
+    &__barra--#{$passo * 10} {
+      width: #{$passo * 10}%;
+    }
+  }
+
+  &__quem {
+    margin: .25rem 0 0;
+    color: var(--sc-text-muted);
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  // Formulario da aba Avisos.
+  &__campos {
+    background: var(--sc-surface-muted);
+  }
+
+  &__setores {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__setores-lista {
+    display: grid;
+    gap: .25rem 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  }
+}
