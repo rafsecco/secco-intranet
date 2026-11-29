@@ -76,9 +76,17 @@ public sealed class EditorDoMuralFixture : IAsyncLifetime
 		Navegador = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
 	}
 
-	/// <summary>Abre a tela de avisos do setor, como administrador da intranet.</summary>
-	public Task<IPage> AbrirAvisosAsync(string tema, bool javaScript = true) =>
-		AbrirAsync(tema, $"/{Slug}/avisos", javaScript, null);
+	/// <summary>
+	/// Abre a tela de avisos do setor, como administrador da intranet, com o formulário à mostra: ele fica
+	/// numa sanfona fechada por padrão, e o clique no título a abre (com ou sem JavaScript).
+	/// </summary>
+	public async Task<IPage> AbrirAvisosAsync(string tema, bool javaScript = true)
+	{
+		var pagina = await AbrirAsync(tema, $"/{Slug}/avisos", javaScript, null);
+		await pagina.Locator("details.sc-sanfona:not([open]) > summary").ClickAsync();
+
+		return pagina;
+	}
 
 	/// <summary>Abre a tela de avisos do setor com a publicação em edição.</summary>
 	public Task<IPage> AbrirEdicaoAsync(string tema, Guid publicacaoId, string? scriptInicial = null) =>

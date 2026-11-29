@@ -2072,6 +2072,11 @@ html.sc-js .sc-nav__sub.is-open {
     font-weight: 600;
   }
 
+  // Campo do prazo e botao juntos, sem ocupar a linha toda em tela larga.
+  &__prazo {
+    max-width: 24rem;
+  }
+
   // Resultado de quem organiza: linha, trilho e barra por opcao.
   &__linha {
     display: flex;
@@ -2095,7 +2100,7 @@ html.sc-js .sc-nav__sub.is-open {
 
   @for $passo from 0 through 10 {
     &__barra--#{$passo * 10} {
-      width: #{$passo * 10}%;
+      width: $passo * 10%;
     }
   }
 
@@ -2122,4 +2127,66 @@ html.sc-js .sc-nav__sub.is-open {
     gap: .25rem 1rem;
     grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   }
+}
+
+// Sanfona dos formularios de cadastro dentro das telas (Publicar aviso, Publicar documento): um
+// <details>, que abre e fecha sem JavaScript. O titulo e a area de clique; a seta indica o estado.
+.sc-sanfona {
+  > .sc-sanfona__titulo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "\F282"; // bi-chevron-down
+      margin-left: auto;
+      font-family: "bootstrap-icons";
+      color: var(--sc-text-muted);
+      transition: transform .15s ease;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sc-primary);
+      outline-offset: 2px;
+      border-radius: .25rem;
+    }
+  }
+
+  &[open] > .sc-sanfona__titulo {
+    margin-bottom: 1rem;
+
+    &::after {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+// Caixas de marcar e botoes de opcao: a borda padrao do Bootstrap (cinza muito claro) some no
+// fundo branco. A borda usa o cinza do texto secundario, que aparece no claro e no escuro.
+.form-check-input:not(:checked):not(:indeterminate) {
+  border-color: var(--sc-text-muted);
+}
+
+// Calendario dos campos de data: o seletor nativo fica invisivel ao lado do campo, so para o botao
+// abri-lo ancorado ali; quem le e digita e o campo de texto no padrao da intranet.
+.sc-calendario {
+  position: relative;
+}
+
+.sc-calendario__nativo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }

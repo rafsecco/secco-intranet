@@ -132,6 +132,44 @@ public class NavegacaoETemaTests
 		}
 	}
 
+	// A barra do resultado da votação tem a largura por classe (CSP): uma largura inválida no CSS
+	// compilado ("40 %") é descartada pelo navegador e a barra ocupa a linha inteira.
+	[Theory]
+	[InlineData("Vertical")]
+	[InlineData("Horizontal")]
+	public void CssDoTema_BarraDaVotacao_TemLarguraValidaEmCadaPasso(string tema)
+	{
+		var raiz = new DirectoryInfo(AppContext.BaseDirectory);
+
+		while (raiz is not null && !File.Exists(Path.Combine(raiz.FullName, "Secco.Intranet.slnx")))
+		{
+			raiz = raiz.Parent;
+		}
+
+		raiz.Should().NotBeNull("o teste lê o CSS compilado do tema a partir da raiz do repositório");
+
+		var css = File.ReadAllText(Path.Combine(
+			raiz!.FullName, "src", $"Secco.Intranet.Themes.{tema}", "wwwroot", "css", "theme.css"));
+
+		for (var passo = 0; passo <= 100; passo += 10)
+		{
+			css.Should().MatchRegex($@"\.sc-votacao__barra--{passo}\{{width:\s*{passo}%\}}");
+		}
+	}
+
+	[Theory]
+	[InlineData(0, 0, "sc-votacao__barra--0")]
+	[InlineData(0, 5, "sc-votacao__barra--0")]
+	[InlineData(2, 5, "sc-votacao__barra--40")]
+	[InlineData(5, 5, "sc-votacao__barra--100")]
+	public void ResultadoDaVotacao_ClasseDaBarra_ProporcaoDosParticipantes(int votos, int participantes, string classe)
+	{
+		var resultado = new Secco.Intranet.Application.Votacoes.ResultadoDaVotacaoDto(
+			Guid.NewGuid(), "Pergunta", "rh", false, false, null, false, participantes, []);
+
+		new Secco.Intranet.Web.Models.Votacoes.ResultadoDaVotacaoViewModel(resultado).ClasseDaBarra(votos).Should().Be(classe);
+	}
+
 	[Fact]
 	public void Build_ComAdministracao_OfereceSetoresEAcesso()
 	{

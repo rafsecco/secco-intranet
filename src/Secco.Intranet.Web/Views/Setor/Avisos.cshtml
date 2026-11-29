@@ -43,8 +43,12 @@
 
 @if (Model.PodePublicar)
 {
-    <div class="sc-panel mb-3">
-        <h2 class="h6 mb-3">@(editando ? "Editar aviso" : "Publicar aviso")</h2>
+    @* Sanfona: fechada por padrão para a lista aparecer logo; abre sozinha ao editar ou quando o envio
+       volta com erro, para ninguém perder o que digitou. <details> abre e fecha sem JavaScript. *@
+    <details class="sc-panel sc-sanfona mb-3" open="@(editando || !ViewData.ModelState.IsValid)">
+        <summary class="sc-sanfona__titulo">
+            <h2 class="h6 mb-0">@(editando ? "Editar aviso" : "Publicar aviso")</h2>
+        </summary>
 
         <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
@@ -108,7 +112,7 @@
                             <div class="col-md-4">
                                 <label class="form-label" asp-for="Form.EncerraEm">Encerra em</label>
                                 <input class="form-control" type="text" asp-for="Form.EncerraEm" value="@CampoDeData.Valor(ViewData.ModelState, "Form.EncerraEm", Formato.DataEHora(Model.Form.EncerraEm))"
-                                       placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" inputmode="numeric" maxlength="16" autocomplete="off" />
+                                       placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" data-formato="@(Formato.PadraoDeData + " HH:mm")" inputmode="numeric" maxlength="16" autocomplete="off" />
                                 <div class="form-text">Deixe em branco para votar sem prazo.</div>
                             </div>
                         </div>
@@ -192,13 +196,13 @@
                 <div class="col-md-4">
                     <label class="form-label" asp-for="Form.PublicadoEm">Entra no ar em</label>
                     <input class="form-control" type="text" asp-for="Form.PublicadoEm" value="@CampoDeData.Valor(ViewData.ModelState, "Form.PublicadoEm", Formato.DataEHora(Model.Form.PublicadoEm))"
-                           placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" inputmode="numeric" maxlength="16" autocomplete="off" />
+                           placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" data-formato="@(Formato.PadraoDeData + " HH:mm")" inputmode="numeric" maxlength="16" autocomplete="off" />
                 </div>
 
                 <div class="col-md-4">
                     <label class="form-label" asp-for="Form.ExpiraEm">Sai do ar em</label>
                     <input class="form-control" type="text" asp-for="Form.ExpiraEm" value="@CampoDeData.Valor(ViewData.ModelState, "Form.ExpiraEm", Formato.DataEHora(Model.Form.ExpiraEm))"
-                           placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" inputmode="numeric" maxlength="16" autocomplete="off" />
+                           placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" data-formato="@(Formato.PadraoDeData + " HH:mm")" inputmode="numeric" maxlength="16" autocomplete="off" />
                 </div>
 
                 <div class="col-12">
@@ -222,7 +226,7 @@
                 }
             </div>
         </form>
-    </div>
+    </details>
 }
 
 @if (Model.Publicacoes.Count == 0)
@@ -261,7 +265,7 @@ else
                     <div class="sc-list__actions d-flex gap-1">
                         @if (publicacao.Tipo == TipoPublicacao.Votacao)
                         {
-                            <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Resultado", "Votacoes", new { id = publicacao.Id })">
+                            <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Resultado", "Votacoes", new { id = publicacao.Id, voltar = Context.Request.Path.Value })">
                                 <i class="bi bi-bar-chart" aria-hidden="true"></i>
                                 Resultado
                                 <span class="visually-hidden">@publicacao.Titulo</span>

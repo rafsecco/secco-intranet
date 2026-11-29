@@ -1,0 +1,92 @@
+@model Secco.Intranet.Web.Models.Mural.VotacaoEstadoViewModel
+@* A parte do cartão que muda depois do voto. O votacao.js troca este pedaço pelo que o servidor
+   devolve ao votar em segundo plano, então ele não pode depender de nada de fora dele. *@
+@{
+	var votacao = Model.Votacao;
+
+	string Votos(int total) => total == 1 ? "1 voto" : $"{total} votos";
+
+	var frase = votacao.Secreta
+		? "Ninguém vai saber em quem você votou, e o voto não pode ser trocado."
+		: "Quem organiza vê o seu voto, e você pode trocá-lo até o encerramento.";
+
+	var tipoDoCampo = votacao.MultiplaEscolha ? "checkbox" : "radio";
+}
+
+	<p class="sc-votacao__meta">
+		@if (votacao.Encerrada)
+		{
+			<span class="sc-votacao__estado">Votação encerrada</span>
+		}
+		else if (votacao.EncerraEm is not null)
+		{
+			<span>Encerra em @Formato.DataEHora(votacao.EncerraEm.Value.ToLocalTime().DateTime)</span>
+		}
+		<span>@Votos(votacao.Participantes)</span>
+	</p>
+
+	@if (votacao.PodeVotar)
+	{
+		@* Na aberta o voto vale ao clicar na opção (o votacao.js esconde o botão); na secreta, que não
+		   deixa trocar, o botão confirma. Sem JavaScript o botão aparece nas duas. O tipo vai escrito
+		   por extenso porque o Razor sempre escreve atributos data-*, mesmo com valor nulo. *@
+		<form method="post" class="sc-votacao__form" data-votacao-form data-votacao-tipo="@(votacao.Secreta ? "secreta" : "aberta")" asp-controller="Votacoes" asp-action="Votar" asp-route-id="@Model.PublicacaoId">
+			<input type="hidden" name="retorno" value="@Model.Retorno" />
+
+			<p class="sc-votacao__frase">@frase</p>
+
+			<fieldset class="sc-votacao__grupo">
+				<legend class="visually-hidden">Opções da votação</legend>
+				<ul class="sc-votacao__opcoes">
+					@foreach (var opcao in votacao.Opcoes)
+					{
+						<li class="sc-votacao__opcao">
+							<label class="sc-votacao__escolha">
+								<input class="form-check-input" type="@tipoDoCampo" name="opcoes" value="@opcao.Id" checked="@votacao.MinhasOpcoes.Contains(opcao.Id)" />
+								<span class="sc-votacao__texto">@opcao.Texto</span>
+								@if (opcao.Votos is not null)
+								{
+									<span class="sc-votacao__contagem">@opcao.Votos</span>
+								}
+							</label>
+						</li>
+					}
+				</ul>
+			</fieldset>
+
+			<p class="sc-votacao__erro text-danger" role="alert" data-votacao-erro hidden></p>
+
+			<button class="btn btn-primary btn-sm" type="submit" data-votacao-botao>@(votacao.JaVotou ? "Trocar voto" : "Votar")</button>
+		</form>
+	}
+	else
+	{
+		if (votacao.JaVotou && votacao.Secreta)
+		{
+			<p class="sc-votacao__registrado">Seu voto foi registrado</p>
+		}
+
+		if (votacao.Opcoes.Any(opcao => opcao.Votos is not null))
+		{
+			<ul class="sc-votacao__opcoes">
+				@foreach (var opcao in votacao.Opcoes)
+				{
+					<li class="sc-votacao__opcao">
+						<span class="sc-votacao__escolha">
+							<span class="sc-votacao__texto">@opcao.Texto</span>
+							<span class="sc-votacao__contagem">@opcao.Votos</span>
+							@if (votacao.MinhasOpcoes.Contains(opcao.Id))
+							{
+								<span class="sc-votacao__minha">Seu voto</span>
+							}
+						</span>
+					</li>
+				}
+			</ul>
+		}
+	}
+
+@if (Model.Mensagem is not null)
+{
+	<p class="sc-votacao__confirmacao" role="status">@Model.Mensagem</p>
+}

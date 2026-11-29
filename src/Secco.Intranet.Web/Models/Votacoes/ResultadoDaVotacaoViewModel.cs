@@ -4,7 +4,8 @@ namespace Secco.Intranet.Web.Models.Votacoes;
 
 /// <summary>Modelo da tela de resultado de quem organiza.</summary>
 /// <param name="Resultado">Resultado completo da votação.</param>
-public sealed record ResultadoDaVotacaoViewModel(ResultadoDaVotacaoDto Resultado)
+/// <param name="Voltar">Página de onde a pessoa veio (a aba Avisos do setor); nulo volta ao Mural.</param>
+public sealed record ResultadoDaVotacaoViewModel(ResultadoDaVotacaoDto Resultado, string? Voltar = null)
 {
 	/// <summary>
 	/// Classe da barra de uma opção: a largura em passos de 10% (<c>sc-votacao__barra--40</c>), sem

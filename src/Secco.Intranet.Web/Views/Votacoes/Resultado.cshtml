@@ -8,7 +8,12 @@
 		resultado.Pergunta,
 		$"Resultado da votação · {(resultado.Secreta ? "Secreta" : "Aberta")}",
 		resultado.SetorSlug,
-		new[] { new PageActionModel("Voltar ao mural", Url.Action("Index", "Mural")!, "bi-arrow-left") });
+		new[]
+		{
+			Model.Voltar is null
+				? new PageActionModel("Voltar ao mural", Url.Action("Index", "Mural")!, "bi-arrow-left")
+				: new PageActionModel("Voltar para Avisos", Model.Voltar, "bi-arrow-left"),
+		});
 
 	string Participantes(int total) => total == 1 ? "1 participante" : $"{total} participantes";
 }
@@ -67,21 +72,23 @@
 	<div class="sc-panel mt-3">
 		<h2 class="h6 mb-3">Prazo e encerramento</h2>
 
-		<form method="post" asp-controller="Votacoes" asp-action="Prazo" asp-route-id="@resultado.PublicacaoId" class="row g-2 align-items-end mb-3">
-			<div class="col-md-4">
-				<label class="form-label" for="encerraEm">Encerra em</label>
+		<form method="post" asp-controller="Votacoes" asp-action="Prazo" asp-route-id="@resultado.PublicacaoId" class="mb-3">
+			<input type="hidden" name="voltar" value="@Model.Voltar" />
+			<label class="form-label" for="encerraEm">Encerra em</label>
+			@* Campo e botão no mesmo grupo: o texto de ajuda fica embaixo dos dois e não desalinha o botão. *@
+			<div class="input-group sc-votacao__prazo">
 				<input class="form-control" type="text" id="encerraEm" name="encerraEm"
 					   value="@(resultado.EncerraEm is null ? string.Empty : Formato.DataEHora(resultado.EncerraEm.Value.ToLocalTime().DateTime))"
-					   placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" inputmode="numeric" maxlength="16" autocomplete="off" />
-				<div class="form-text">Deixe em branco para votar sem prazo.</div>
-			</div>
-			<div class="col-auto">
+					   placeholder="@Formato.DicaDeDataEHora" data-mascara="@Formato.MascaraDeDataEHora" data-formato="@(Formato.PadraoDeData + " HH:mm")" inputmode="numeric" maxlength="16" autocomplete="off"
+					   aria-describedby="encerraEm-ajuda" />
 				<button class="btn btn-outline-secondary" type="submit">Mudar prazo</button>
 			</div>
+			<div class="form-text" id="encerraEm-ajuda">Deixe em branco para votar sem prazo.</div>
 		</form>
 
 		<form method="post" asp-controller="Votacoes" asp-action="Encerrar" asp-route-id="@resultado.PublicacaoId"
 			  data-confirmar="Encerrar a votação agora? Ninguém mais poderá votar.">
+			<input type="hidden" name="voltar" value="@Model.Voltar" />
 			<button class="btn btn-outline-danger" type="submit">Encerrar agora</button>
 		</form>
 	</div>

@@ -278,6 +278,88 @@ public partial class VotacaoTelasTests(IntranetWebFactory factory) : IClassFixtu
 		resultado.Opcoes.Single(opcao => opcao.Id == votacao.Opcoes[1]).Votos.Should().Be(1);
 	}
 
+	private static async Task<HttpResponseMessage> VotarEmSegundoPlanoAsync(HttpClient client, Guid id, params Guid[] opcoes)
+	{
+		var token = await AuxiliaresDeHttp.TokenAsync(client, MuralDeVotacoes);
+		var campos = new List<(string, string)> { ("__RequestVerificationToken", token), ("retorno", MuralDeVotacoes) };
+		campos.AddRange(opcoes.Select(opcao => ("opcoes", opcao.ToString())));
+		using var pedido = new HttpRequestMessage(HttpMethod.Post, $"/publicacoes/{id}/votar") { Content = AuxiliaresDeHttp.Form([.. campos]) };
+		pedido.Headers.Add("X-Requested-With", "fetch");
+
+		return await client.SendAsync(pedido);
+	}
+
+	[Fact]
+	public async Task Votar_EmSegundoPlano_Aberta_DevolveOEstadoNovo_SemRedirecionar()
+	{
+		var votacao = await SemearAsync(secreta: false);
+		var ana = CriarCliente(Ana, seguirRedirecionamento: false);
+
+		var resposta = await VotarEmSegundoPlanoAsync(ana, votacao.Id, votacao.Opcoes[1]);
+
+		resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+		resposta.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
+		var pedaco = await TextoAsync(resposta);
+		pedaco.Should().Contain("Voto registrado.").And.Contain("Trocar voto").And.Contain("1 voto");
+		pedaco.Should().NotContain("<html", "devolve só a parte do cartão que muda");
+		pedaco.Should().MatchRegex("value=\"" + votacao.Opcoes[1] + "\"[^>]*checked");
+	}
+
+	[Fact]
+	public async Task Votar_EmSegundoPlano_Secreta_DevolveRegistrado_ERecusaOSegundo()
+	{
+		var votacao = await SemearAsync(secreta: true);
+		var ana = CriarCliente(Ana, seguirRedirecionamento: false);
+
+		var primeiro = await TextoAsync(await VotarEmSegundoPlanoAsync(ana, votacao.Id, votacao.Opcoes[0]));
+		var segundo = await VotarEmSegundoPlanoAsync(ana, votacao.Id, votacao.Opcoes[1]);
+
+		primeiro.Should().Contain("Seu voto foi registrado").And.NotContain("sc-votacao__contagem");
+		segundo.StatusCode.Should().Be(HttpStatusCode.Conflict);
+		(await segundo.Content.ReadAsStringAsync()).Should().Contain("Você já votou.");
+	}
+
+	[Fact]
+	public async Task Resultado_VindoDosAvisos_VoltaParaOsAvisos_EnderecoDeForaVoltaAoMural()
+	{
+		var votacao = await SemearAsync(secreta: false);
+		var admin = CriarCliente(Ana, admin: true);
+
+		var avisos = await TextoAsync(await admin.GetAsync($"/{votacao.Slug}/avisos"));
+		avisos.Should().Contain($"/publicacoes/{votacao.Id}/resultado?voltar=%2F{votacao.Slug}%2Favisos");
+
+		var deAvisos = await TextoAsync(await admin.GetAsync($"/publicacoes/{votacao.Id}/resultado?voltar=/{votacao.Slug}/avisos"));
+		deAvisos.Should().Contain("Voltar para Avisos").And.Contain($"href=\"/{votacao.Slug}/avisos\"");
+
+		var deFora = await TextoAsync(await admin.GetAsync($"/publicacoes/{votacao.Id}/resultado?voltar=https://exemplo.test/"));
+		deFora.Should().Contain("Voltar ao mural").And.NotContain("exemplo.test");
+	}
+
+	[Fact]
+	public async Task Avisos_FormularioNumaSanfonaFechada_AbreAoEditar()
+	{
+		var votacao = await SemearAsync(secreta: false);
+		var admin = CriarCliente(Ana, admin: true);
+
+		var lista = await TextoAsync(await admin.GetAsync($"/{votacao.Slug}/avisos"));
+		lista.Should().MatchRegex("<details class=\"sc-panel sc-sanfona mb-3\">", "fechada por padrão");
+
+		var editar = Regex.Match(lista, $"href=\"([^\"]*editar[^\"]*{votacao.Id}[^\"]*|[^\"]*{votacao.Id}[^\"]*editar[^\"]*)\"");
+		editar.Success.Should().BeTrue("a lista oferece editar a publicação");
+		var edicao = await TextoAsync(await admin.GetAsync(System.Net.WebUtility.HtmlDecode(editar.Groups[1].Value)));
+		edicao.Should().MatchRegex("<details class=\"sc-panel sc-sanfona mb-3\" open=\"open\">", "editando, a sanfona já vem aberta");
+	}
+
+	[Fact]
+	public async Task Mural_ComVotacao_CarregaOScriptDaVotacao()
+	{
+		await SemearAsync(secreta: false);
+
+		var html = await TextoAsync(await CriarCliente(Ana).GetAsync(MuralDeVotacoes));
+
+		html.Should().Contain("js/votacao.js").And.Contain("data-votacao-form").And.Contain("data-votacao-estado");
+	}
+
 	[Fact]
 	public async Task Votar_Secreta_MostraRegistrado_SemNumeros()
 	{

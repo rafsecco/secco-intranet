@@ -15,6 +15,15 @@ Quem escreve no setor publica, na aba Avisos, uma publicação do tipo Votação
 
 **Correção:** as abas do Mural (`sc-tabs`) passam a quebrar linha no celular; com a aba nova, a página rolava na horizontal a 375 px.
 
+**Ajustes depois do primeiro teste:**
+
+- Votar não recarrega mais a página: o `votacao.js` envia o voto em segundo plano e troca só a parte do cartão que muda. Na votação aberta, clicar na opção já vota, sem o botão "Votar"; na secreta, que não deixa trocar, o botão continua. Sem JavaScript, o botão aparece nas duas.
+- **Correção:** as barras do resultado apareciam cheias mesmo sem votos. O CSS gerado tinha `width: 40 %`, com espaço, que o navegador descarta.
+- O resultado aberto pela aba "Avisos" volta para os Avisos do setor (`?voltar=`, só caminho local); aberto pelo Mural, volta ao Mural. O campo do prazo e o botão "Mudar prazo" ficam no mesmo grupo, alinhados.
+- "Publicar aviso" e "Publicar documento" ficam numa sanfona (`<details>`), fechada por padrão e aberta ao editar ou quando o envio volta com erro.
+- Campos de data ganham um botão de calendário, que abre o seletor do navegador e preenche o campo no formato configurado (`data-formato`, vindo de `Intranet:Formatos:Cultura`).
+- Caixas de marcar e botões de opção têm borda mais escura, visível no tema claro.
+
 ### Quebras — Votação
 
 **Enums:** `Visibilidade.SetoresEscolhidos` (valor 2) e `TipoPublicacao.Votacao` (valor 3) são novos. `Documento` não suporta `SetoresEscolhidos` e lança `DomainInvariantException` ao criar ou editar com ele; um `switch` sobre os enums num fork precisa tratar os valores novos.
@@ -25,7 +34,7 @@ Quem escreve no setor publica, na aba Avisos, uma publicação do tipo Votação
 
 **Contratos:** `PublicacaoDto` ganhou as propriedades de inicialização `SetoresDoPublico` e `VotacaoId`; `PublicacaoComSetor` ganhou `SetoresDoPublico` e `VotacaoId` (opcionais, no fim); `IPublicacaoRepository` ganhou `TentarGravarAsync`, que um repositório próprio precisa implementar; `PublicacaoViewModel` ganhou `Votacao` e `PodeOrganizar` (opcionais, no fim).
 
-**Tema próprio (fork):** os temas passam a usar as classes `sc-votacao*` (cartão, formulário e resultado, com as barras em `sc-votacao__barra--N`, passos de 10, sem `style`) e o script `votacao.js` (mostra os campos de votação e a lista de setores conforme o tipo e a visibilidade; sem ele tudo fica visível). Um tema que não as estilize mostra as telas sem estilo. As abas do Mural ganharam `flex-wrap` em `.sc-tabs`.
+**Tema próprio (fork):** os temas passam a usar as classes `sc-votacao*` (cartão, formulário e resultado, com as barras em `sc-votacao__barra--N`, passos de 10, sem `style`) e o script `votacao.js` (mostra os campos de votação e a lista de setores conforme o tipo e a visibilidade; sem ele tudo fica visível). Um tema que não as estilize mostra as telas sem estilo. As abas do Mural ganharam `flex-wrap` em `.sc-tabs`. Novos também: `.sc-sanfona` (painéis de cadastro), `.sc-calendario` e o botão de calendário no `theme.js` (campos com `data-formato`), a borda de `.form-check-input` e a parte do cartão `_VotacaoEstado.cshtml`, que o `votacao.js` troca depois do voto.
 
 ## [0.3.0] - 2026-11-28
 

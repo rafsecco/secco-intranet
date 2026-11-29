@@ -33,6 +33,13 @@ public sealed record PublicacaoViewModel(
 	VotacaoNoMuralDto? Votacao = null,
 	bool PodeOrganizar = false);
 
+/// <summary>A parte do cartão de votação que muda depois do voto (prazo, contagem, formulário ou "registrado").</summary>
+/// <param name="PublicacaoId">Publicação da votação.</param>
+/// <param name="Votacao">Estado da votação para quem vê.</param>
+/// <param name="Retorno">Caminho local para onde o formulário volta sem JavaScript.</param>
+/// <param name="Mensagem">Confirmação mostrada depois do voto em segundo plano.</param>
+public sealed record VotacaoEstadoViewModel(Guid PublicacaoId, VotacaoNoMuralDto Votacao, string Retorno, string? Mensagem = null);
+
 /// <summary>Modelo do bloco de votação de um cartão do Mural ou da página da publicação.</summary>
 /// <param name="PublicacaoId">Publicação da votação.</param>
 /// <param name="Votacao">A votação como o leitor a vê.</param>

@@ -160,4 +160,92 @@
     var formatado = mascarar(mascara, campo.value);
     if (formatado !== campo.value) { campo.value = formatado; }
   });
+
+  // Calendario nos campos de data (<input data-mascara data-formato="dd/MM/yyyy">): um botao ao lado
+  // abre o seletor de data do proprio navegador, e a data escolhida volta para o campo no padrao da
+  // intranet (data-formato vem da cultura configurada). Digitar continua valendo. Navegador sem
+  // seletor nativo, ou sem JavaScript, fica so com o campo de texto.
+  function posicoes(formato) {
+    return {
+      d: formato.indexOf('dd'), m: formato.indexOf('MM'), a: formato.indexOf('yyyy'),
+      h: formato.indexOf('HH'), mi: formato.indexOf('mm')
+    };
+  }
+
+  function dois(numero) { return (numero < 10 ? '0' : '') + numero; }
+
+  // Texto do campo -> valor do seletor nativo (aaaa-mm-dd ou aaaa-mm-ddThh:mm); vazio se nao der.
+  function paraNativo(texto, formato, comHora) {
+    if (!texto || texto.length !== formato.length) { return ''; }
+    var p = posicoes(formato);
+    var data = texto.substr(p.a, 4) + '-' + texto.substr(p.m, 2) + '-' + texto.substr(p.d, 2);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) { return ''; }
+    if (!comHora) { return data; }
+    var hora = texto.substr(p.h, 2) + ':' + texto.substr(p.mi, 2);
+    return /^\d{2}:\d{2}$/.test(hora) ? data + 'T' + hora : '';
+  }
+
+  // Valor do seletor nativo -> texto no padrao da intranet.
+  function doNativo(valor, formato) {
+    var achado = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(valor);
+    if (!achado) { return null; }
+    return formato
+      .replace('yyyy', achado[1]).replace('MM', achado[2]).replace('dd', achado[3])
+      .replace('HH', achado[4] || '00').replace('mm', achado[5] || '00');
+  }
+
+  function adicionarCalendario(campo) {
+    var formato = campo.getAttribute('data-formato');
+    if (!formato || campo.getAttribute('data-calendario-pronto')) { return; }
+
+    var comHora = formato.indexOf('HH') >= 0;
+    var tipo = comHora ? 'datetime-local' : 'date';
+    var nativo = document.createElement('input');
+    nativo.type = tipo;
+    // Navegador que nao conhece o tipo devolve "text": sem seletor, sem botao.
+    if (nativo.type !== tipo || typeof nativo.showPicker !== 'function') { return; }
+
+    campo.setAttribute('data-calendario-pronto', 'true');
+    nativo.className = 'sc-calendario__nativo';
+    nativo.tabIndex = -1;
+    nativo.setAttribute('aria-hidden', 'true');
+
+    var botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'btn btn-outline-secondary sc-calendario__botao';
+    botao.setAttribute('aria-label', comHora ? 'Escolher data e hora no calendário' : 'Escolher data no calendário');
+    botao.title = 'Abrir calendário';
+    var icone = document.createElement('i');
+    icone.className = 'bi bi-calendar3';
+    icone.setAttribute('aria-hidden', 'true');
+    botao.appendChild(icone);
+
+    // Campo que ja esta num grupo (ex.: campo + botao "Mudar prazo") ganha o botao dentro do grupo;
+    // os outros ganham um grupo proprio.
+    var grupo = campo.parentNode;
+    if (!grupo.classList || !grupo.classList.contains('input-group')) {
+      grupo = document.createElement('div');
+      grupo.className = 'input-group';
+      campo.parentNode.insertBefore(grupo, campo);
+      grupo.appendChild(campo);
+    }
+    grupo.classList.add('sc-calendario');
+    if (campo.nextSibling) { grupo.insertBefore(botao, campo.nextSibling); } else { grupo.appendChild(botao); }
+    grupo.appendChild(nativo);
+
+    botao.addEventListener('click', function () {
+      nativo.value = paraNativo(campo.value, formato, comHora);
+      try { nativo.showPicker(); } catch (erro) { nativo.focus(); }
+    });
+
+    nativo.addEventListener('change', function () {
+      var texto = doNativo(nativo.value, formato);
+      if (texto === null) { return; }
+      campo.value = texto;
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+      campo.focus();
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-mascara][data-formato]'), adicionarCalendario);
 })();
