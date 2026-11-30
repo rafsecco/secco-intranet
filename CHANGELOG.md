@@ -5,6 +5,16 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-11-29
+
+Quarta versão marcada. Traz a votação no Mural (aberta ou secreta, uma ou várias escolhas, prazo
+opcional, para a empresa, o setor ou setores escolhidos, com um voto por pessoa) e a visibilidade
+"setores escolhidos" para todas as publicações. Junto, ajustes que valem para o produto inteiro:
+calendário nos campos de data, cadastros em sanfona nas telas do setor e borda visível nas caixas de
+marcar. As seções de quebras listam o que muda para quem já roda a 0.3.0.
+
+**Antes de subir:** rodar o `migrate`, que aplica a migration `Votacoes`.
+
 ### Votação
 
 Detalhes na [spec](docs/specs/2026-11-29-votacao-design.md).
