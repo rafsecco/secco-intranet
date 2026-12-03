@@ -241,7 +241,7 @@ processos (maior risco técnico) só entra com a base já sólida.
 ## Fase 2 — Operacional
 
 > Trocada de ordem com o controle de processos em 2026-10-22: os recursos daqui são mais simples e
-> não dependem do motor de processos. O RH self-service, que depende dele, foi junto para a Fase 3.
+> não dependem do motor de processos.
 
 - [x] Foto do colaborador no Diretório — upload, recorte e redução pela SDK de imagem
       (`Secco.SDK.Imaging` 0.1.0, [secco-platform#29](https://github.com/rafsecco/secco-platform/issues/29),
@@ -293,8 +293,6 @@ processos (maior risco técnico) só entra com a base já sólida.
 - [x] Notificação ao usuário, ao abrir a intranet, de processos pendentes para ele — a contagem de
       etapas abertas dos setores da pessoa aparece ao lado de "Processos" no menu e o painel lista
       cada uma ([spec](specs/2026-11-28-motor-de-processos-design.md))
-- [ ] RH self-service (férias, holerites) — sobre o motor de processos desta fase (solicitação de
-      férias = processo com etapas). Veio da antiga Fase 3 (Operacional) por depender do motor
 - [x] Votação — mais uma ferramenta do dia a dia, parecida com a enquete do WhatsApp: quem escreve
       no setor publica uma pergunta com opções fixas (aberta ou secreta, uma escolha ou várias, com
       prazo) para a empresa, o setor ou setores escolhidos, e cada pessoa vota no Mural; quem organiza
