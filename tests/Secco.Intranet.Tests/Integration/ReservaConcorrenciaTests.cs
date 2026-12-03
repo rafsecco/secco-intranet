@@ -12,7 +12,8 @@ namespace Secco.Intranet.Tests.Integration;
 /// A trava da sala nos dois engines (ADR-0018): gravações simultâneas da mesma sala se serializam
 /// e o conflito de horário é detectado; salas diferentes não se atrapalham.
 /// </summary>
-public class ReservaConcorrenciaTests(BancosDeMigracaoFixture bancos) : IClassFixture<BancosDeMigracaoFixture>
+[Collection(BancosDeMigracaoColecao.Nome)]
+public class ReservaConcorrenciaTests(BancosDeMigracaoFixture bancos)
 {
 	private const int Tarefas = 8;
 

@@ -14,7 +14,8 @@ namespace Secco.Intranet.Tests.Integration;
 /// snapshot acompanha o modelo. Usa o mesmo configurador de provider do produto, então o
 /// assembly de migrations escolhido é o de produção.
 /// </summary>
-public class MigracoesPorEngineTests(BancosDeMigracaoFixture bancos) : IClassFixture<BancosDeMigracaoFixture>
+[Collection(BancosDeMigracaoColecao.Nome)]
+public class MigracoesPorEngineTests(BancosDeMigracaoFixture bancos)
 {
 	public static TheoryData<IntranetDatabaseProvider> Engines => new()
 	{
@@ -46,7 +47,19 @@ public class MigracoesPorEngineTests(BancosDeMigracaoFixture bancos) : IClassFix
 	}
 }
 
-/// <summary>Um banco por engine, criado sob demanda e compartilhado pela classe de teste.</summary>
+/// <summary>
+/// As classes que testam migration e concorrência direto no engine dividem um único par de containers
+/// (SQL Server e Postgres). Como fixture de classe, cada uma subia o seu par, e os quatro pares disputavam
+/// o Docker com os SQL Servers das <see cref="IntranetWebFactory"/>. Cada teste já reserva um banco
+/// novo, então dividir o servidor não divide estado. As classes da coleção rodam em série entre si.
+/// </summary>
+[CollectionDefinition(Nome)]
+public sealed class BancosDeMigracaoColecao : ICollectionFixture<BancosDeMigracaoFixture>
+{
+	public const string Nome = "Bancos de migração";
+}
+
+/// <summary>Um banco por engine, criado sob demanda e compartilhado pelas classes da <see cref="BancosDeMigracaoColecao"/>.</summary>
 public sealed class BancosDeMigracaoFixture : IAsyncLifetime
 {
 	private readonly Dictionary<IntranetDatabaseProvider, Lazy<Task<(IAsyncDisposable Container, string ConnectionString)>>> _bancos = new()

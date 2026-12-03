@@ -17,7 +17,7 @@ Duas regras sustentam esta lista:
 
 | Demanda | O que trava | Issue |
 |---|---|---|
-| Nenhuma no momento. | | |
+| `Secco.SDK.Testing`: um SQL Server por processo de teste e container só sob demanda, em vez de um container por factory | Nada travado: a suíte de integração está estável com o teto de classes em paralelo ([ADR-0017](adr/secco-intranet-adrs.md)), mas cada rodada sobe 82 SQL Servers. Quando vier, o teto sai ou sobe | [#55](https://github.com/rafsecco/secco-platform/issues/55) |
 
 ## Descartadas
 

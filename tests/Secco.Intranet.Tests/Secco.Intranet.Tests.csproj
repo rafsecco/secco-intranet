@@ -19,6 +19,27 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 
+  <!-- Classes em paralelo = o menor entre os núcleos e o teto (ADR-0017). Cada classe de integração
+       sobe o próprio SQL Server pela SeccoApiFactory, e o xUnit roda uma classe por núcleo: numa
+       máquina de 12 núcleos eram 12 SQL Servers, que esgotam um Docker de 10 GB. O teto segura a
+       memória; os núcleos seguram a CPU, como antes. O xunit.runner.json não expressa esse mínimo,
+       então é gerado no build com os núcleos da máquina que compila (a mesma que roda os testes).
+       Para outro valor: dotnet build -p:TetoDeClassesEmParalelo=N. -->
+  <PropertyGroup>
+    <TetoDeClassesEmParalelo Condition="'$(TetoDeClassesEmParalelo)' == ''">6</TetoDeClassesEmParalelo>
+    <_ClassesEmParalelo>$([System.Math]::Min($([System.Environment]::ProcessorCount), $(TetoDeClassesEmParalelo)))</_ClassesEmParalelo>
+    <_XunitRunnerJson>$(BaseIntermediateOutputPath)xunit.runner.json</_XunitRunnerJson>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(_XunitRunnerJson)" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="GerarXunitRunnerJson" BeforeTargets="AssignTargetPaths">
+    <MakeDir Directories="$(BaseIntermediateOutputPath)" />
+    <WriteLinesToFile File="$(_XunitRunnerJson)" Lines="{ &quot;maxParallelThreads&quot;: $(_ClassesEmParalelo) }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Secco.Intranet.Application\Secco.Intranet.Application.csproj" />
     <!-- Cifragem e armazenamento sao internal da Infrastructure: o teste os alcanca por

@@ -14,7 +14,8 @@ namespace Secco.Intranet.Tests.Integration;
 /// A trava do caso nos dois engines (ADR-0018): conclusões simultâneas se serializam, só uma passa
 /// e a etapa que depende de várias abre uma única vez.
 /// </summary>
-public class ProcessoConcorrenciaTests(BancosDeMigracaoFixture bancos) : IClassFixture<BancosDeMigracaoFixture>
+[Collection(BancosDeMigracaoColecao.Nome)]
+public class ProcessoConcorrenciaTests(BancosDeMigracaoFixture bancos)
 {
 	private const int Tarefas = 6;
 

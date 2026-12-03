@@ -5,6 +5,10 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+### Testes
+
+- **Correção:** a suíte completa (`dotnet test`) falhava de vez em quando por timeout ao preparar o banco das fixtures, cada vez num teste diferente. Cada classe de integração sobe o próprio SQL Server, e o xUnit rodava uma classe por núcleo: numa máquina de 12 núcleos eram 12 SQL Servers, que esgotam um Docker de 10 GB. Agora as classes em paralelo são o menor entre os núcleos e 6, num `xunit.runner.json` gerado no build (`-p:TetoDeClassesEmParalelo=N` troca o teto), e as 4 classes de `BancosDeMigracaoFixture` dividem um par de containers ([ADR-0017](docs/adr/secco-intranet-adrs.md)). Fork que rodava a suíte com outro `maxParallelThreads` passa a receber o do build.
+
 ## [0.4.0] - 2026-11-29
 
 Quarta versão marcada. Traz a votação no Mural (aberta ou secreta, uma ou várias escolhas, prazo

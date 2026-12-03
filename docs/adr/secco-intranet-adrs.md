@@ -5,7 +5,7 @@
 > Para mudar uma decisão, cria-se uma nova ADR que **substitui** a anterior — ADRs nunca são editadas retroativamente nem apagadas.
 > Decisões da plataforma (multi-tenancy, `Result<T>`, nomenclatura de banco...) estão em `secco-platform/docs/adr/secco-platform-adrs.md` — este documento cobre apenas decisões específicas deste produto.
 
-**Última atualização:** 2026-11-18 (ADR-0016 adicionada)
+**Última atualização:** 2026-12-03 (ADR-0017 adicionada)
 
 ---
 
@@ -807,3 +807,67 @@ publicar código, ou criar um setor só para ele.
   principal.
 - Migration nova nos dois engines (`LinksDoMenuPrincipal`).
 - RCL que usava chave começando por `link-` precisa trocá-la.
+
+---
+
+## ADR-0017: Teto de classes de teste em paralelo
+
+**Status:** Aceita
+**Data:** 2026-12-03
+
+### Contexto
+Desde a v0.4.0 a suíte completa falhava de vez em quando, cada vez num teste diferente, por timeout ao
+preparar o banco das fixtures; isolado, o mesmo teste passava. Cada classe de integração sobe o
+próprio SQL Server pela `SeccoApiFactory` do `Secco.SDK.Testing` (ADR-0027 da plataforma: uma
+instância por factory, e a factory é `IClassFixture`), e o xUnit roda uma classe por núcleo. Numa
+máquina de 12 núcleos eram 12 SQL Servers ao mesmo tempo, de ~740 MiB cada, mais um par SQL Server e
+Postgres para cada uma das 4 classes de `BancosDeMigracaoFixture`. A v0.4.0 levou a suíte a 86 classes
+com banco, e o número de containers vivos passou a seguir os núcleos, não a capacidade do Docker.
+
+A falha apareceu numa máquina de 12 núcleos com Docker de 10 GB. A medição abaixo foi feita noutra
+máquina de 12 núcleos, com Docker de 16,7 GB; os cenários "~10 GB livres" emulam a primeira com um
+container que ocupa ~6,7 GB de memória:
+
+| Cenário | SQL Servers juntos | Subir container (p50) | Migração (p50) | Suíte |
+|---|---|---|---|---|
+| Classe sozinha | 1 | 8,7 s | 3,0 s | n/a |
+| Sem teto (12) | 12 | 18,5 s | 6,3 s | 227–259 s |
+| Sem teto, Docker com ~10 GB livres | 12 | 51 s | 39 s | colapso, com o daemon travado |
+| Teto 4 | 4 | 9,3 s | 3,2 s | 344 s |
+| Teto 6 | 6 | 11,6 s | 3,8 s | 269 s |
+| Teto 6, Docker com ~10 GB livres | 6 | 11,4 s | 3,8 s | 276 s |
+
+Abrir conexão com o container de pé leva 0,1 s em todos os cenários: aumentar o timeout da connection
+string só adiaria o erro.
+
+### Decisão
+1. **Classes em paralelo = o menor entre os núcleos e 6.** Os núcleos seguram a CPU, como antes, e o
+   teto de 6 segura a memória (~4,4 GB de SQL Server). O `xunit.runner.json` não expressa esse mínimo,
+   então o projeto de testes o gera no build a partir de `Environment.ProcessorCount` da máquina que
+   compila, que é a mesma que roda os testes. `-p:TetoDeClassesEmParalelo=N` troca o teto.
+2. **As 4 classes de `BancosDeMigracaoFixture` formam uma coleção** e dividem um par de containers, no
+   lugar de um par por classe. Cada teste já reserva um banco novo, então dividir o servidor não divide
+   estado; as 4 rodam em série entre si.
+3. **A correção de fundo é da plataforma:** uma instância de SQL Server por processo de teste na
+   `SeccoApiFactory`, com o container só sob demanda, pedida em
+   [secco-platform#55](https://github.com/rafsecco/secco-platform/issues/55). Quando ela existir, o
+   teto sai ou sobe.
+
+### Alternativas descartadas
+- **Timeout maior nas connection strings:** a conexão não é o gargalo, e a máquina continuaria
+  esgotando a memória.
+- **Teto fixo (4 ou 6) no `xunit.runner.json`:** numa máquina com menos núcleos que o teto, o
+  paralelismo *subiria* (num agente de 2 núcleos, de 2 para 6 SQL Servers).
+- **Multiplicador (`0.5x`):** 6 aqui, mas 2 no CI de 4 vCPUs e 1 num agente de 2 núcleos, com a suíte
+  ficando duas vezes mais lenta onde nada falhava.
+- **Uma coleção para todas as classes com banco:** serializa 86 subidas de container, mais de 15
+  minutos.
+- **Subir um SQL Server único aqui e apontar o `SECCO_TEST_SQLSERVER` para ele de dentro da suíte:**
+  contorna a base da plataforma por fora; o lugar disso é o `Secco.SDK.Testing`.
+
+### Consequências
+- A suíte não depende mais dos núcleos para caber no Docker; nesta máquina o tempo fica na faixa de
+  antes.
+- O número de classes em paralelo fica fixado no build: um binário compilado numa máquina e testado em
+  outra leva o número da primeira.
+- `SECCO_TEST_SQLSERVER` (testing-guide da plataforma) continua valendo como opt-in.
