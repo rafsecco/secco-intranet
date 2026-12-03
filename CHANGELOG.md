@@ -7,7 +7,7 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ### Testes
 
-- **Correção:** a suíte completa (`dotnet test`) falhava de vez em quando por timeout ao preparar o banco das fixtures, cada vez num teste diferente. Cada classe de integração sobe o próprio SQL Server, e o xUnit rodava uma classe por núcleo: numa máquina de 12 núcleos eram 12 SQL Servers, que esgotam um Docker de 10 GB. Agora as classes em paralelo são o menor entre os núcleos e 6, num `xunit.runner.json` gerado no build (`-p:TetoDeClassesEmParalelo=N` troca o teto), e as 4 classes de `BancosDeMigracaoFixture` dividem um par de containers ([ADR-0017](docs/adr/secco-intranet-adrs.md)). Fork que rodava a suíte com outro `maxParallelThreads` passa a receber o do build.
+- **Correção:** a suíte completa (`dotnet test`) falhava de vez em quando por timeout ao preparar o banco das fixtures, cada vez num teste diferente. Cada classe de integração subia o próprio SQL Server, e o xUnit roda uma classe por núcleo: numa máquina de 12 núcleos eram 12 SQL Servers, que esgotam um Docker de 10 GB. Com o `Secco.SDK.Testing` 0.2.0, as factories do processo dividem um único SQL Server, e as 4 classes de `BancosDeMigracaoFixture` dividem um par de containers ([ADR-0017](docs/adr/secco-intranet-adrs.md) e [ADR-0018](docs/adr/secco-intranet-adrs.md)). A suíte caiu de ~4 min para ~2 min. Teste novo que crie objeto de servidor (login, credential) precisa de nome com sufixo aleatório, porque o servidor é dividido.
 
 ## [0.4.0] - 2026-11-29
 

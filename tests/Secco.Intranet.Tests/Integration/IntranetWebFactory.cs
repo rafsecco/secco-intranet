@@ -25,9 +25,10 @@ namespace Secco.Intranet.Tests.Integration;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Herdar de <see cref="SeccoApiFactory{TProgram}"/> traz a instância de SQL Server — container
-/// próprio ou servidor externo via <c>SECCO_TEST_SQLSERVER</c>, com sufixo de execução por
-/// instância —, a trava de migration e a montagem do catálogo de tenants. A ADR-0027 é explícita
+/// Herdar de <see cref="SeccoApiFactory{TProgram}"/> traz a instância de SQL Server — um container
+/// por processo de teste, dividido por todas as factories, ou servidor externo via
+/// <c>SECCO_TEST_SQLSERVER</c>, com sufixo de execução por instância (ADR-0063 da plataforma) —, a trava de
+/// migration e a montagem do catálogo de tenants. A ADR-0027 é explícita
 /// em que produto novo herde daqui em vez de manter a própria cópia.
 /// </para>
 /// <para>

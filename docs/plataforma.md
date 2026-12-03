@@ -17,7 +17,7 @@ Duas regras sustentam esta lista:
 
 | Demanda | O que trava | Issue |
 |---|---|---|
-| `Secco.SDK.Testing`: um SQL Server por processo de teste e container só sob demanda, em vez de um container por factory | Nada travado: a suíte de integração está estável com o teto de classes em paralelo ([ADR-0017](adr/secco-intranet-adrs.md)), mas cada rodada sobe 82 SQL Servers. Quando vier, o teto sai ou sobe | [#55](https://github.com/rafsecco/secco-platform/issues/55) |
+| Nenhuma no momento. | | |
 
 ## Descartadas
 
@@ -36,6 +36,7 @@ cada capacidade — informação que some se a linha for apagada.
 
 | Demanda | Entregue em | Issue |
 |---|---|---|
+| `Secco.SDK.Testing`: um SQL Server por processo de teste, em vez de um container por factory | `Secco.SDK.Testing` **0.2.0** (2026-12-03), ADR-0063 — a primeira factory do processo sobe o container e as seguintes o reusam, cada uma com o próprio sufixo de database; API pública sem mudança. Puxou `Secco.SharedKernel` 0.7.16. O container sob demanda foi recusado: com o servidor único, a classe sem banco só espera um container já de pé. Adotado: o teto de classes em paralelo saiu ([ADR-0018](adr/secco-intranet-adrs.md)), e a suíte caiu de 269 s para 121 s | [#55](https://github.com/rafsecco/secco-platform/issues/55) |
 | Cifragem de arquivo em streaming no SDK (envelope AES-256-GCM em blocos, chave por arquivo embrulhada pela chave mestra) | `Secco.SDK.EntityFrameworkCore` **0.7.0** (2026-11-25), ADR-0061 — `ISeccoFileCipher`/`AesGcmFileCipher`, formato `SECCOENC` v1 em blocos de 64 KiB, e `IsKeyWrappedWithActiveKey`/`RewrapKey` para a rotação da chave mestra. Puxou `Secco.SharedKernel` 0.7.14. Adotado: o `EnvelopeCipher` próprio saiu, e os arquivos no formato antigo foram descartados, sem recifragem. O `RewrapKey` é usado pelo `migrate` na troca da chave mestra (2026-11-25) | [#54](https://github.com/rafsecco/secco-platform/issues/54) |
 | Cabeçalhos de segurança de resposta (CSP com nonce, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors`) | `Secco.SDK.AspNetCore` **0.10.1** (2026-11-01), ADR-0057 — `AddSeccoSecurityHeaders()`/`UseSeccoSecurityHeaders()`, nonce por requisição com o tag helper `secco-nonce`, `AllowStyleAttribute` por valor exato e modo `ReportOnly`. Puxou `Secco.SharedKernel` 0.7.9. Adotado sem `secco-nonce`: os temas trocaram o script inline por arquivo, para não dependerem do SDK, e a cor do setor virou classe. Bloqueia por padrão (`Intranet:Csp:Modo`, `ReportOnly` para investigar) | [#53](https://github.com/rafsecco/secco-platform/issues/53) |
 | `Secco.SDK.Imaging`: processar a imagem inteira, mantendo a proporção (sem recorte) | `Secco.SDK.Imaging` **0.2.0** (2026-11-01) — `ImageCrop.Whole`; o recorte virou `ImageCrop` (`CenterSquare`, `Whole`, `Rectangle`). A imagem do Mural usa `Whole`; a foto do Diretório, `CenterSquare` ou `Rectangle`. Puxou `Secco.SharedKernel` 0.7.7 | [#52](https://github.com/rafsecco/secco-platform/issues/52) |

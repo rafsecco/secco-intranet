@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup Label="Secco Platform (feed privado — versões conforme tags MinVer do monorepo)">
-    <PackageVersion Include="Secco.SharedKernel" Version="0.7.14" />
+    <PackageVersion Include="Secco.SharedKernel" Version="0.7.16" />
     <!-- 0.5.0 acrescenta SeccoAmbientContext (espelho AsyncLocal de tenant e correlação),
          que é o que permite um sink de log singleton enxergar o tenant da requisição. -->
     <PackageVersion Include="Secco.SDK.AspNetCore" Version="0.10.3" />
@@ -65,7 +65,7 @@
     <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
     <!-- Base das factories de integração da plataforma (ADR-0027): traz o Testcontainers
          e a instância de SQL Server, então o produto não reescreve a própria factory. -->
-    <PackageVersion Include="Secco.SDK.Testing" Version="0.1.1" />
+    <PackageVersion Include="Secco.SDK.Testing" Version="0.2.0" />
     <!-- O SDK.Testing também o traz; os testes de migration usam o builder diretamente. -->
     <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
     <!-- Mesma linha do Testcontainers.MsSql: os testes de migration sobem um Postgres real. -->

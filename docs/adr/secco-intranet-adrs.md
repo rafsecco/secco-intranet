@@ -5,7 +5,7 @@
 > Para mudar uma decisão, cria-se uma nova ADR que **substitui** a anterior — ADRs nunca são editadas retroativamente nem apagadas.
 > Decisões da plataforma (multi-tenancy, `Result<T>`, nomenclatura de banco...) estão em `secco-platform/docs/adr/secco-platform-adrs.md` — este documento cobre apenas decisões específicas deste produto.
 
-**Última atualização:** 2026-12-03 (ADR-0017 adicionada)
+**Última atualização:** 2026-12-03 (ADR-0018 adicionada)
 
 ---
 
@@ -812,7 +812,7 @@ publicar código, ou criar um setor só para ele.
 
 ## ADR-0017: Teto de classes de teste em paralelo
 
-**Status:** Aceita
+**Status:** Substituída em parte pela ADR-0018 (item 1 da Decisão)
 **Data:** 2026-12-03
 
 ### Contexto
@@ -871,3 +871,45 @@ string só adiaria o erro.
 - O número de classes em paralelo fica fixado no build: um binário compilado numa máquina e testado em
   outra leva o número da primeira.
 - `SECCO_TEST_SQLSERVER` (testing-guide da plataforma) continua valendo como opt-in.
+
+---
+
+## ADR-0018: Sem teto de classes de teste em paralelo
+
+**Status:** Aceita
+**Data:** 2026-12-03
+
+### Contexto
+A ADR-0017 limitou as classes de teste em paralelo ao menor entre os núcleos e 6, porque cada
+`IntranetWebFactory` subia o próprio SQL Server, e a correção de fundo foi pedida à plataforma em
+[secco-platform#55](https://github.com/rafsecco/secco-platform/issues/55). Ela saiu no
+`Secco.SDK.Testing` 0.2.0 (ADR-0063 da plataforma, emenda à ADR-0027 de lá): um SQL Server por
+processo de teste, que a primeira factory sobe e as seguintes reusam, cada uma com o próprio sufixo
+nos nomes de database. O container sob demanda não entrou: a classe sem banco só espera um container
+que já está de pé.
+
+Medido com a 0.2.0 e sem teto, na máquina de 12 núcleos com Docker de 16,7 GB:
+
+| Cenário | SQL Servers das factories | Containers ao mesmo tempo (pico) | Suíte |
+|---|---|---|---|
+| Teto 6, `Secco.SDK.Testing` 0.1.1 (ADR-0017) | 6 | 6 + par de migração | 269 s |
+| Sem teto, 0.2.0 | 1 | 4 | 121 s |
+| Sem teto, 0.2.0, Docker com ~10 GB livres | 1 | 4 | 144 s |
+
+Os 4 containers são o SQL Server do processo, o par SQL Server e Postgres de
+`BancosDeMigracaoFixture` e o Ryuk. As duas rodadas passaram inteiras (2.425 testes, 0 falhas).
+
+### Decisão
+1. **O teto sai.** O projeto de testes não gera mais o `xunit.runner.json`, e o xUnit volta ao padrão
+   de uma classe por núcleo. O parâmetro `-p:TetoDeClassesEmParalelo` deixa de existir.
+2. **O item 2 da ADR-0017 fica.** As 4 classes de `BancosDeMigracaoFixture` continuam numa coleção, com
+   um par de containers próprio: elas testam o engine direto, fora da `SeccoApiFactory`.
+
+### Consequências
+- A memória que a suíte usa no Docker não depende mais dos núcleos: um SQL Server por rodada, em vez
+  de um por classe.
+- O servidor é dividido pelas classes do processo. Teste que cria objeto de servidor (login,
+  credential) usa nome com sufixo aleatório, e mexer em configuração do servidor inteiro
+  (`sp_configure`) exige ADR nova na plataforma. Hoje nenhum teste do produto faz isso.
+- Se o container cair no meio da rodada, falham todas as classes de integração, não uma só.
+- Um binário de teste compilado numa máquina não carrega mais o paralelismo dela para outra.
