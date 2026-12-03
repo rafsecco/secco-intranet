@@ -16,7 +16,8 @@ namespace Secco.Intranet.Tests.Integration;
 /// A trava da votação nos dois engines (ADR-0018): votos simultâneos se serializam, a mesma pessoa
 /// entra uma vez só e pessoas diferentes contam todas.
 /// </summary>
-public class VotacaoConcorrenciaTests(BancosDeMigracaoFixture bancos) : IClassFixture<BancosDeMigracaoFixture>
+[Collection(BancosDeMigracaoColecao.Nome)]
+public class VotacaoConcorrenciaTests(BancosDeMigracaoFixture bancos)
 {
 	private static readonly DateTimeOffset Agora = new(2027, 3, 1, 12, 0, 0, TimeSpan.Zero);
 
