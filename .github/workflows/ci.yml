@@ -75,6 +75,34 @@ jobs:
           name: test-results
           path: TestResults/
 
+  imagem:
+    # Constrói a imagem pelo Dockerfile, como o guia de deploy manda. O dotnet build do job acima não
+    # lê o Dockerfile: a v0.5.0 saiu com um "\n" literal no HEALTHCHECK, que impedia o docker build,
+    # e o CI passou. A credencial do feed entra por BuildKit secret, como no comando documentado.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build da imagem
+        env:
+          NUGET_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          docker build -f src/Secco.Intranet.Web/Dockerfile -t intranet-web:ci
+          --build-arg NUGET_USER=${{ github.actor }}
+          --secret id=nuget_pat,env=NUGET_PAT .
+
+      - name: HEALTHCHECK pelo verbo do SDK
+        # O compose de produção depende dele: sem HEALTHCHECK, o proxy e o depends_on não têm como
+        # saber se a aplicação está pronta.
+        run: |
+          teste=$(docker image inspect intranet-web:ci --format '{{json .Config.Healthcheck.Test}}')
+          echo "HEALTHCHECK: $teste"
+          if [ "$teste" != '["CMD","dotnet","Secco.Intranet.Web.dll","healthcheck"]' ]; then
+            echo "::error::A imagem saiu sem o HEALTHCHECK do verbo healthcheck do SDK."
+            exit 1
+          fi
+
   assets:
     # O CSS e os bundles compilados dos temas e os scripts gerados da Web são versionados. Este job
     # reconstrói a partir do fonte e dos pacotes travados no package-lock e reprova se o resultado
