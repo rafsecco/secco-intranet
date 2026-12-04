@@ -11,6 +11,7 @@ using Secco.Intranet.Web.Diretorio;
 using Secco.Intranet.Web.Exportacao;
 using Secco.Intranet.Web.Hosting;
 using Secco.Intranet.Web.Navigation;
+using Secco.Intranet.Web.PreVisualizacao;
 using Secco.Intranet.Web.Tenancy;
 using Secco.Intranet.Web.Theming;
 using Secco.SDK.AspNetCore.Extensions;
@@ -164,6 +165,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseSeccoTenancy();
+
+// Pré-visualização "acessar como" (ADR-0060 da plataforma): troca os perfis do intranet-admin pelos do alvo.
+// Antes da autorização, que decide com os perfis já trocados; roda mesmo sem autenticação configurada.
+app.UseMiddleware<PreVisualizacaoMiddleware>();
 
 if (IntranetAuthenticationExtensions.IsConfigured(app.Configuration))
 {
