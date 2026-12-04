@@ -28,7 +28,7 @@ No detalhe de um usuário em `/acesso`, o `intranet-admin` tem o botão "Ver com
 Detalhes na [spec](docs/specs/2026-12-04-tema-proprio-isolado-design.md) e na ADR-0020.
 
 - **Quem adota:** para ter um tema próprio, crie `src/Secco.Intranet.Themes.<Nome>` (passo a passo em [docs/temas.md](docs/temas.md)) e configure `Intranet:Theme:Nome=<Nome>`. A Web referencia todo projeto com esse nome por curinga, então o `Secco.Intranet.Web.csproj` não é mais editado e não gera conflito ao puxar uma versão nova. A imagem Docker leva o tema sem mudança.
-- **Falha na subida:** `Intranet:Theme:Nome` com tema inexistente, que antes subia quebrado, agora impede a subida, com a lista dos temas encontrados na mensagem. A comparação é exata, inclusive maiúsculas e minúsculas. Nome vazio continua valendo `Vertical`. O `migrate` não valida o tema.
+- **Falha na subida:** `Intranet:Theme:Nome` com tema inexistente, que antes subia quebrado, agora impede a subida, com a lista dos temas encontrados na mensagem. A comparação é exata, inclusive maiúsculas e minúsculas. Nome vazio, que antes deixava as páginas sem tema, passa a valer `Vertical`. O `migrate` não valida o tema.
 - **`dotnet test`:** os testes do contrato (classes do core, modo claro e escuro, parciais obrigatórias e renderização de uma página) passam a rodar para todo tema em `src/Secco.Intranet.Themes.*`, não só para os oficiais.
 
 ### Scripts das páginas no core
