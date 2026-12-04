@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Secco.Intranet.Domain.Acesso;
 using Secco.Intranet.Domain.Bibliotecas;
 using Secco.Intranet.Domain.Diretorio;
 using Secco.Intranet.Domain.Documentos;
@@ -48,6 +49,9 @@ public sealed class IntranetDbContext(DbContextOptions<IntranetDbContext> option
 
 	/// <summary>Posições salvas do menu principal por tenant (tabela <c>tb_posicoes_menu</c>).</summary>
 	public DbSet<PosicaoMenu> PosicoesMenu => Set<PosicaoMenu>();
+
+	/// <summary>Pré-visualizações por perfis em andamento (tabela <c>tb_pre_visualizacoes</c>).</summary>
+	public DbSet<PreVisualizacao> PreVisualizacoes => Set<PreVisualizacao>();
 
 	/// <summary>Links que o administrador põe no menu principal.</summary>
 	public DbSet<LinkDoMenuPrincipal> LinksDoMenuPrincipal => Set<LinkDoMenuPrincipal>();

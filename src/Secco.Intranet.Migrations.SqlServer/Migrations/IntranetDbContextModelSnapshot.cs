@@ -23,6 +23,58 @@ namespace Secco.Intranet.Migrations.SqlServer.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Secco.Intranet.Domain.Acesso.PreVisualizacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id_pk_pre_visualizacao");
+
+                    b.Property<Guid>("AlvoId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("alvo_id");
+
+                    b.Property<string>("AvisoDaConta")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("ds_aviso_da_conta");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("dt_expira_em");
+
+                    b.Property<DateTimeOffset>("IniciadaEm")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("dt_iniciada_em");
+
+                    b.Property<string>("Perfis")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("ds_perfis");
+
+                    b.Property<string>("QuemVe")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("ds_quem_ve");
+
+                    b.Property<string>("RotuloDoAlvo")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("ds_rotulo_do_alvo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pre_visualizacoes");
+
+                    b.HasIndex("QuemVe")
+                        .IsUnique()
+                        .HasDatabaseName("uk_pre_visualizacoes_ds_quem_ve");
+
+                    b.ToTable("tb_pre_visualizacoes");
+                });
+
             modelBuilder.Entity("Secco.Intranet.Domain.Bibliotecas.Biblioteca", b =>
                 {
                     b.Property<Guid>("Id")

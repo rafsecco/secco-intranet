@@ -122,6 +122,7 @@ public static class IntranetInfrastructureExtensions
 		services.AddScoped<IBibliotecaRepository, BibliotecaRepository>();
 		services.AddScoped<IItemMenuRepository, ItemMenuRepository>();
 		services.AddScoped<IPosicaoMenuRepository, PosicaoMenuRepository>();
+		services.AddScoped<IPreVisualizacaoRepository, PreVisualizacaoRepository>();
 		services.AddScoped<ILinkDoMenuPrincipalRepository, LinkDoMenuPrincipalRepository>();
 		services.AddScoped<IDocumentoRepository, DocumentoRepository>();
 		services.AddScoped<IPublicacaoRepository, PublicacaoRepository>();
