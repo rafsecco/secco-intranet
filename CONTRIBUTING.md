@@ -87,6 +87,7 @@ memória de quem decidiu não está mais disponível.
 
 ```bash
 npm --prefix src/Secco.Intranet.Themes.Vertical run build   # se mexeu em scss
+npm --prefix src/Secco.Intranet.Web run build               # se mexeu em scripts/ da Web (editor) ou no Cropper
 dotnet build                                                 # 0 avisos: warnings são erros
 dotnet test
 ```

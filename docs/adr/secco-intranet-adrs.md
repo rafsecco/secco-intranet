@@ -5,7 +5,7 @@
 > Para mudar uma decisão, cria-se uma nova ADR que **substitui** a anterior — ADRs nunca são editadas retroativamente nem apagadas.
 > Decisões da plataforma (multi-tenancy, `Result<T>`, nomenclatura de banco...) estão em `secco-platform/docs/adr/secco-platform-adrs.md` — este documento cobre apenas decisões específicas deste produto.
 
-**Última atualização:** 2026-12-03 (ADR-0018 adicionada)
+**Última atualização:** 2026-12-04 (ADR-0019 adicionada)
 
 ---
 
@@ -913,3 +913,43 @@ Os 4 containers são o SQL Server do processo, o par SQL Server e Postgres de
   (`sp_configure`) exige ADR nova na plataforma. Hoje nenhum teste do produto faz isso.
 - Se o container cair no meio da rodada, falham todas as classes de integração, não uma só.
 - Um binário de teste compilado numa máquina não carrega mais o paralelismo dela para outra.
+
+## ADR-0019: Scripts das páginas do core ficam no core
+
+**Status:** Aceita
+**Data:** 2026-12-04
+
+### Contexto
+As views do core (`Secco.Intranet.Web/Views`) carregavam os scripts de comportamento pelo caminho do
+tema Vertical (`~/_content/Secco.Intranet.Themes.Vertical/...`), seja qual fosse o tema ativo: o
+Cropper.js e o recorte da foto (Diretório), o editor Tiptap (avisos), a votação, os processos e as
+salas. O Horizontal funcionava porque a Web sempre referencia o Vertical. Um tema de terceiro, que é o
+que o marketplace de temas quer permitir, não teria nenhum desses scripts, e a Web sem o Vertical
+quebraria a foto do colaborador, o editor, a votação, os processos e as salas. Os scripts ainda
+estavam duplicados nos dois temas, e o bundle do editor era gerado duas vezes.
+
+### Decisão
+1. **O tema entrega a aparência:** CSS, fontes, ícones, `theme.js`, `preferencias.js`, o `_Layout` e
+   os parciais. Os estilos do editor e da área de recorte continuam no Sass do tema.
+2. **O comportamento das páginas do core vem do `wwwroot` da Web** (`/js/`, `/js/vendor/`,
+   `/css/vendor/`), com `package.json` e build de npm próprios (`npm --prefix src/Secco.Intranet.Web run build`).
+   O resultado continua versionado, como o dos temas.
+3. A frase da ADR-0003 "só carrega o que o tema declara" passa a valer para a aparência.
+
+### Alternativas descartadas
+- **Cada tema entrega os scripts e o core resolve o caminho pelo tema ativo.** Mantém a duplicação e
+  obriga o tema de terceiro a copiar cerca de 700 linhas de JavaScript mais o build do Tiptap e do
+  Cropper. Contraria o objetivo do marketplace.
+- **Só o Cropper, copiado para o Horizontal, com o caminho resolvido pelo tema ativo.** É o menor
+  passo, mas deixa editor, votação, processos e salas presos ao Vertical; o marketplace continua
+  bloqueado.
+
+### Consequências
+- Tema de terceiro não copia JavaScript nem monta o build do editor.
+- O build do editor e do Cropper existe uma vez, na Web; os temas ficam só com Sass, fontes, ícones e
+  `bootstrap.bundle.min.js`.
+- Os scripts das páginas usam algumas classes do Bootstrap (`d-none`, `is-invalid`, `active`,
+  `form-control`), como o HTML das views do core já faz.
+- O teste `ScriptsDasPaginasTests` prende a regra: nenhuma view do core cita um tema pelo nome, e os
+  scripts das páginas respondem 200 com cada tema ativo.
+

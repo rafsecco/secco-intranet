@@ -5,7 +5,7 @@ description: Convenção de temas via Razor Class Library (RCL) do produto secco
 
 # secco-intranet — Sistema de Temas
 
-Resume as decisões registradas em `docs/adr/secco-intranet-adrs.md` (ADR-0003 e ADR-0004).
+Resume as decisões registradas em `docs/adr/secco-intranet-adrs.md` (ADR-0003, ADR-0004 e ADR-0019).
 Ler as ADRs antes de decisões estruturais; este skill é o resumo operacional do dia a dia.
 O guia completo para quem escreve um tema está em `docs/temas.md`.
 
@@ -42,7 +42,7 @@ Secco.Intranet.Themes.<Nome>/
 └── wwwroot/                        ← servido em _content/<assembly>/
     ├── scss/  _variables.scss _tokens.scss _fonts.scss _components.scss theme.scss
     ├── css/theme.css               ← compilado E VERSIONADO
-    └── vendor/                     ← fontes e JS copiados do npm
+    └── vendor/                     ← fontes e Bootstrap copiados do npm
 ```
 
 Os view components `Navigation` e `UserMenu` têm a lógica no core e o markup no tema —
@@ -113,3 +113,10 @@ npm --prefix src/Secco.Intranet.Themes.Vertical run build
 
 Compila o Sass e copia fontes e JS do `node_modules`. **O resultado é versionado** —
 `dotnet run` precisa funcionar sem Node instalado. Rodar sempre que mexer em `wwwroot/scss/`.
+
+```bash
+npm --prefix src/Secco.Intranet.Web run build
+```
+
+Gera o editor (Tiptap) e copia o Cropper para o `wwwroot` da Web. Também versionado. Os scripts das
+páginas do core não são do tema (ADR-0019).

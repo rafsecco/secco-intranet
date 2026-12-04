@@ -1,6 +1,6 @@
 # Scripts de comportamento no core — design
 
-**Estado:** aprovado em 2026-12-04.
+**Estado:** entregue em 2026-12-04.
 
 Primeiro passo do item "Marketplace de temas" da Fase 3 do [roadmap](../roadmap.md): tirar do pacote do tema Vertical o que as views do core carregam.
 

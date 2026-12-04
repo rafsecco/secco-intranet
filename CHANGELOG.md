@@ -23,6 +23,10 @@ No detalhe de um usuário em `/acesso`, o `intranet-admin` tem o botão "Ver com
 
 - **Correção:** os badges de estado ("Ativo", "Bloqueado", "Desativado"), o anel da publicação urgente e o ícone dos avisos de sucesso e de erro ficavam com as cores do modo claro quando o modo escuro vinha da preferência do sistema, sem escolha explícita no alternador. Os `--bs-*-subtle` do Bootstrap só trocam com `data-bs-theme="dark"`. Passam a usar os tokens `--sc-sucesso-*`, `--sc-aviso-*` e `--sc-perigo-*` do tema, definidos nos três blocos (claro, escuro do sistema, escuro explícito). **Temas de terceiros** que copiaram o tema padrão têm o mesmo problema e podem seguir o mesmo caminho.
 
+### Scripts das páginas no core
+
+Os scripts das páginas (editor, votação, processos, salas e recorte da foto) passam a vir da Web; os temas ficam só com a aparência (ADR-0019). Tema de terceiro não precisa copiar JavaScript. Quem tem tema próprio que copiou esses scripts pode apagá-los: as views do core já não os procuram no tema. O build do editor e do Cropper agora é `npm --prefix src/Secco.Intranet.Web run build`.
+
 ### Proxy reverso e healthcheck pelo SDK
 
 **Quebra de configuração.** A confiança em proxy reverso e o healthcheck do container passam a vir do `Secco.SDK.AspNetCore` 0.11 (ADR-0062 da plataforma), no lugar das versões próprias da Intranet.

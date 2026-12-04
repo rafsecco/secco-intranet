@@ -312,9 +312,9 @@ processos (maior risco técnico) só entra com a base já sólida.
       fizer sentido, os itens fixos (Mural, Diretório, Inventário, Administração) virarem nós
 - [ ] Marketplace de temas (empacotamento + documentação para terceiros) — trazido da Fase 5.
       Os dois temas oficiais já provam o contrato; o que falta é o terceiro conseguir publicar e
-      instalar o próprio tema sem abrir este repositório. Antes disso, tirar do core o caminho fixo
-      do Cropper.js no pacote do Vertical (`Views/Diretorio/Perfil.cshtml` e `Editar.cshtml`): hoje
-      funciona em qualquer tema só porque a Web sempre referencia o Vertical
+      instalar o próprio tema sem abrir este repositório. Os scripts das páginas do core (editor,
+      votação, processos, salas e recorte da foto) já não dependem de tema: vêm da Web
+      ([spec](specs/2026-12-04-scripts-de-comportamento-no-core-design.md))
 
 ## Fase 4 — Integrações externas
 

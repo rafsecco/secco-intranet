@@ -283,6 +283,12 @@ RCL sejam publicados. Trocar de tema é configuração — não exige deploy de 
 Um tema sob `src/` entra na imagem sem editar o `Dockerfile`; fora de `src/`, precisa de `COPY`
 próprio nele.
 
+## Scripts das páginas do core
+
+O tema **não** entrega os scripts das páginas (editor, votação, processos, salas e recorte da foto):
+eles vêm do core, em `/js/` ([ADR-0019](adr/secco-intranet-adrs.md)). O tema **entrega** `theme.js`,
+`preferencias.js` e os estilos do editor (`.sc-editor…`) e da área de recorte.
+
 ## Assets do tema padrão
 
 O tema `Vertical` compila Bootstrap e Bootstrap Icons por Sass e auto-hospeda as fontes.
@@ -295,3 +301,6 @@ npm --prefix src/Secco.Intranet.Themes.Vertical run build
 
 O CSS compilado e os assets copiados são **versionados**: `dotnet run` funciona sem Node
 instalado. Rode `npm run build` sempre que mexer em `wwwroot/scss/`.
+
+Os scripts das páginas do core têm build próprio, na Web (`npm --prefix src/Secco.Intranet.Web run build`),
+também versionado; o tema não precisa dele.
