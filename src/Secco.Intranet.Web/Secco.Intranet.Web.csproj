@@ -17,11 +17,10 @@
     <ProjectReference Include="..\Secco.Intranet.Web.Theming\Secco.Intranet.Web.Theming.csproj" />
     <!-- Contrato de extensao do menu principal: RCLs externas referenciam so este projeto. -->
     <ProjectReference Include="..\Secco.Intranet.Web.Extensibility\Secco.Intranet.Web.Extensibility.csproj" />
-    <!-- Temas de saida (ADR-0003): entram por referencia para que os assets de cada RCL
-         sejam publicados; qual tema fica ativo e decidido em Intranet:Theme. Vertical e o
-         padrao; Horizontal e o segundo tema oficial que a ADR-0003 ja previa. -->
-    <ProjectReference Include="..\Secco.Intranet.Themes.Vertical\Secco.Intranet.Themes.Vertical.csproj" />
-    <ProjectReference Include="..\Secco.Intranet.Themes.Horizontal\Secco.Intranet.Themes.Horizontal.csproj" />
+    <!-- Todo projeto src/Secco.Intranet.Themes.<Nome> entra sem editar este arquivo
+         (ADR-0020). O nome e exigido pelo core: views em Themes/<Nome>/Views, assets em
+         _content/<assembly> e favicon. Qual tema fica ativo e decidido em Intranet:Theme:Nome. -->
+    <ProjectReference Include="..\Secco.Intranet.Themes.*\Secco.Intranet.Themes.*.csproj" />
     <ProjectReference Include="..\Secco.Intranet.Application\Secco.Intranet.Application.csproj" />
     <ProjectReference Include="..\Secco.Intranet.Infrastructure\Secco.Intranet.Infrastructure.csproj" />
     <!-- Assemblies de migrations por engine (ADR-0018): a raiz de composição os carrega -->

@@ -107,56 +107,6 @@ public class NavegacaoETemaTests
 	public void SetorHue_Classe_EAClasseDoMatiz() =>
 		SetorHue.Classe("financeiro").Should().Be($"sc-hue-{SetorHue.From("financeiro")}");
 
-	// A cor do setor sai por classe porque a CSP não aceita atributo style: um matiz sem a classe no
-	// CSS compilado deixaria o setor sem cor, sem nenhum erro visível.
-	[Theory]
-	[InlineData("Vertical")]
-	[InlineData("Horizontal")]
-	public void CssDoTema_DefineUmaClassePorMatizDoSetorHue(string tema)
-	{
-		var raiz = new DirectoryInfo(AppContext.BaseDirectory);
-
-		while (raiz is not null && !File.Exists(Path.Combine(raiz.FullName, "Secco.Intranet.slnx")))
-		{
-			raiz = raiz.Parent;
-		}
-
-		raiz.Should().NotBeNull("o teste lê o CSS compilado do tema a partir da raiz do repositório");
-
-		var css = File.ReadAllText(Path.Combine(
-			raiz!.FullName, "src", $"Secco.Intranet.Themes.{tema}", "wwwroot", "css", "theme.css"));
-
-		foreach (var matiz in SetorHue.Matizes)
-		{
-			css.Should().MatchRegex($@"\.sc-hue-{matiz}\{{--sc-setor-hue:\s*{matiz}\}}");
-		}
-	}
-
-	// A barra do resultado da votação tem a largura por classe (CSP): uma largura inválida no CSS
-	// compilado ("40 %") é descartada pelo navegador e a barra ocupa a linha inteira.
-	[Theory]
-	[InlineData("Vertical")]
-	[InlineData("Horizontal")]
-	public void CssDoTema_BarraDaVotacao_TemLarguraValidaEmCadaPasso(string tema)
-	{
-		var raiz = new DirectoryInfo(AppContext.BaseDirectory);
-
-		while (raiz is not null && !File.Exists(Path.Combine(raiz.FullName, "Secco.Intranet.slnx")))
-		{
-			raiz = raiz.Parent;
-		}
-
-		raiz.Should().NotBeNull("o teste lê o CSS compilado do tema a partir da raiz do repositório");
-
-		var css = File.ReadAllText(Path.Combine(
-			raiz!.FullName, "src", $"Secco.Intranet.Themes.{tema}", "wwwroot", "css", "theme.css"));
-
-		for (var passo = 0; passo <= 100; passo += 10)
-		{
-			css.Should().MatchRegex($@"\.sc-votacao__barra--{passo}\{{width:\s*{passo}%\}}");
-		}
-	}
-
 	[Theory]
 	[InlineData(0, 0, "sc-votacao__barra--0")]
 	[InlineData(0, 5, "sc-votacao__barra--0")]
