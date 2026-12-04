@@ -487,6 +487,18 @@ public static class IntranetErrors
 			Error.Conflict(
 				"Intranet.Acesso.DesativacaoRecusada",
 				"A plataforma recusou a desativação (por exemplo, o último operador da instalação).");
+
+		/// <summary>O admin tentou pré-visualizar a própria conta.</summary>
+		public static readonly Error PreVisualizarASiMesmo =
+			Error.Validation(
+				"Intranet.Acesso.PreVisualizarASiMesmo",
+				"Para ver a intranet como você mesmo, basta sair da pré-visualização.");
+
+		/// <summary>Não há usuário identificado para quem pediu a pré-visualização.</summary>
+		public static readonly Error PreVisualizacaoSemIdentidade =
+			Error.Validation(
+				"Intranet.Acesso.PreVisualizacaoSemIdentidade",
+				"Não foi possível identificar quem está pedindo a pré-visualização.");
 	}
 
 	/// <summary>Erros do Diretório organizacional.</summary>

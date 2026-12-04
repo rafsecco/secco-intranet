@@ -91,6 +91,9 @@ public sealed record UsuarioDto(Guid Id, string Email, SituacaoDoUsuario Situaca
 /// <param name="Permissoes">Permissões efetivas, resolvidas pela plataforma.</param>
 /// <param name="LoginsExternos">Provedores de login externo vinculados.</param>
 /// <param name="DoisFatoresAtivo">Se o segundo fator está ligado.</param>
+/// <param name="PerfisEfetivos">Perfis que a plataforma resolve para a conta, incluindo os implícitos; <c>null</c> se não informados.</param>
+/// <param name="Nome">Nome de exibição, quando a plataforma o guarda.</param>
+/// <param name="VinculoSuspenso">Se o vínculo da conta com a empresa está suspenso.</param>
 public sealed record UsuarioDetalheDto(
 	Guid Id,
 	string Email,
@@ -99,4 +102,7 @@ public sealed record UsuarioDetalheDto(
 	IReadOnlyList<string> Perfis,
 	IReadOnlyList<string> Permissoes,
 	IReadOnlyList<string> LoginsExternos,
-	bool DoisFatoresAtivo);
+	bool DoisFatoresAtivo,
+	IReadOnlyList<string>? PerfisEfetivos = null,
+	string? Nome = null,
+	bool VinculoSuspenso = false);

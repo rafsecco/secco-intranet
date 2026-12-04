@@ -31,6 +31,25 @@ internal static class AuditoriaDeAcesso
 				JsonSerializer.Serialize(new { perfil, permissoes })),
 			cancellationToken);
 
+	/// <summary>Monta o registro do início da pré-visualização, para a trilha obrigatória.</summary>
+	public static RegistroDeAuditoria PreVisualizacaoIniciada(Guid usuarioId, string email, IReadOnlyCollection<string> perfis) =>
+		new(
+			VerbosDeAuditoria.AcessoPreVisualizacaoIniciar,
+			RecursosDeAuditoria.Acesso,
+			usuarioId.ToString(),
+			JsonSerializer.Serialize(new { usuarioId, email, perfis }));
+
+	/// <summary>Registra o fim da pré-visualização e por que acabou.</summary>
+	public static Task PreVisualizacaoEncerradaAsync(
+		ITrilhaDeAuditoria trilha, Guid usuarioId, MotivoDoFimDaPreVisualizacao motivo, CancellationToken cancellationToken) =>
+		trilha.RegistrarAsync(
+			new RegistroDeAuditoria(
+				VerbosDeAuditoria.AcessoPreVisualizacaoEncerrar,
+				RecursosDeAuditoria.Acesso,
+				usuarioId.ToString(),
+				JsonSerializer.Serialize(new { usuarioId, motivo = motivo.ToString().ToLowerInvariant() })),
+			cancellationToken);
+
 	/// <summary>Registra uma ação sobre um usuário, com o e-mail em cache (o SecureGate não guarda nome).</summary>
 	public static Task UsuarioAsync(
 		ITrilhaDeAuditoria trilha, string verbo, Guid usuarioId, string? email, string? perfil, CancellationToken cancellationToken) =>

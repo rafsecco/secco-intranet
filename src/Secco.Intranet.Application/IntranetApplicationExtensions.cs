@@ -76,6 +76,8 @@ public static class IntranetApplicationExtensions
 		services.AddScoped<ObterPerfilHandler>();
 		services.AddScoped<ListarUsuariosHandler>();
 		services.AddScoped<ObterUsuarioHandler>();
+		services.AddScoped<IniciarPreVisualizacaoHandler>();
+		services.AddScoped<EncerrarPreVisualizacaoHandler>();
 		services.AddScoped<CriarPerfilHandler>();
 		services.AddScoped<ExcluirPerfilHandler>();
 		services.AddScoped<AtribuirPerfilHandler>();

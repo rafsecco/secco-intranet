@@ -132,6 +132,12 @@ public static class VerbosDeAuditoria
 	/// <summary>Permissões de setores e do Diretório foram reconciliadas em lote.</summary>
 	public const string AcessoPermissoesReconciliar = "acesso.permissoes-reconciliar";
 
+	/// <summary>Pré-visualização da intranet com os perfis de outra conta iniciada.</summary>
+	public const string AcessoPreVisualizacaoIniciar = "acesso.pre-visualizacao-iniciar";
+
+	/// <summary>Pré-visualização encerrada, por saída ou por expiração.</summary>
+	public const string AcessoPreVisualizacaoEncerrar = "acesso.pre-visualizacao-encerrar";
+
 	/// <summary>Contato (nome, ramal, sobre) alterado.</summary>
 	public const string DiretorioPerfilEditar = "diretorio.perfil-editar";
 

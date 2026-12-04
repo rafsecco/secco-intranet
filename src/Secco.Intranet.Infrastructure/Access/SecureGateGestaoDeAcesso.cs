@@ -113,7 +113,10 @@ public sealed class SecureGateGestaoDeAcesso(
 					[.. u.Roles ?? []],
 					[.. u.EffectivePermissions ?? []],
 					[.. u.ExternalLogins ?? []],
-					u.TwoFactorEnabled);
+					u.TwoFactorEnabled,
+					[.. u.EffectiveRoles ?? []],
+					u.DisplayName,
+					string.Equals(u.Membership, "Suspended", StringComparison.OrdinalIgnoreCase));
 			},
 			IntranetErrors.Acesso.UsuarioNaoEncontrado,
 			cancellationToken);
