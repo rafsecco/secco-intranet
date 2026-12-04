@@ -76,9 +76,9 @@ jobs:
           path: TestResults/
 
   assets:
-    # O CSS e os bundles compilados dos temas e os scripts da Web são versionados. Este job reconstrói a partir do
-    # SCSS e dos pacotes travados no package-lock e reprova se o resultado divergir do commit:
-    # pega o SCSS editado sem rodar `npm run build`.
+    # O CSS e os bundles compilados dos temas e os scripts gerados da Web são versionados. Este job
+    # reconstrói a partir do fonte e dos pacotes travados no package-lock e reprova se o resultado
+    # divergir do commit: pega o SCSS ou o fonte do editor alterado sem rodar `npm run build`.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
