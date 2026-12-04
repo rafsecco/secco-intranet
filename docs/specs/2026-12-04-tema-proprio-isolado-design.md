@@ -1,6 +1,6 @@
 # Tema próprio isolado — design
 
-**Estado:** aprovado em 2026-12-04.
+**Estado:** entregue em 2026-12-04.
 
 Substitui o item "Marketplace de temas" da Fase 3 do [roadmap](../roadmap.md). Vem depois de [Scripts de comportamento no core](2026-12-04-scripts-de-comportamento-no-core-design.md) (ADR-0019), que tirou do tema os scripts das páginas.
 

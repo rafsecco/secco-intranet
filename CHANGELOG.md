@@ -23,6 +23,14 @@ No detalhe de um usuário em `/acesso`, o `intranet-admin` tem o botão "Ver com
 
 - **Correção:** os badges de estado ("Ativo", "Bloqueado", "Desativado"), o anel da publicação urgente e o ícone dos avisos de sucesso e de erro ficavam com as cores do modo claro quando o modo escuro vinha da preferência do sistema, sem escolha explícita no alternador. Os `--bs-*-subtle` do Bootstrap só trocam com `data-bs-theme="dark"`. Passam a usar os tokens `--sc-sucesso-*`, `--sc-aviso-*` e `--sc-perigo-*` do tema, definidos nos três blocos (claro, escuro do sistema, escuro explícito). **Temas de terceiros** que copiaram o tema padrão têm o mesmo problema e podem seguir o mesmo caminho.
 
+### Tema próprio sem editar o core
+
+Detalhes na [spec](docs/specs/2026-12-04-tema-proprio-isolado-design.md) e na ADR-0020.
+
+- **Quem adota:** para ter um tema próprio, crie `src/Secco.Intranet.Themes.<Nome>` (passo a passo em [docs/temas.md](docs/temas.md)) e configure `Intranet:Theme:Nome=<Nome>`. A Web referencia todo projeto com esse nome por curinga, então o `Secco.Intranet.Web.csproj` não é mais editado e não gera conflito ao puxar uma versão nova. A imagem Docker leva o tema sem mudança.
+- **Falha na subida:** `Intranet:Theme:Nome` com tema inexistente, que antes subia quebrado, agora impede a subida, com a lista dos temas encontrados na mensagem. A comparação é exata, inclusive maiúsculas e minúsculas. Nome vazio continua valendo `Vertical`. O `migrate` não valida o tema.
+- **`dotnet test`:** os testes do contrato (classes do core, modo claro e escuro, parciais obrigatórias e renderização de uma página) passam a rodar para todo tema em `src/Secco.Intranet.Themes.*`, não só para os oficiais.
+
 ### Scripts das páginas no core
 
 Os scripts das páginas (editor, votação, processos, salas e recorte da foto) passam a vir da Web; os temas ficam só com a aparência (ADR-0019). Tema de terceiro não precisa copiar JavaScript. Quem tem tema próprio que copiou esses scripts pode apagá-los: as views do core já não os procuram no tema. O build do editor e do Cropper agora é `npm --prefix src/Secco.Intranet.Web run build`.

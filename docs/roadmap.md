@@ -310,10 +310,11 @@ processos (maior risco técnico) só entra com a base já sólida.
       setor (setor = nível 0, submenus flutuantes, URL `/{setor}/{item}/…` —
       [spec](specs/2026-10-01-menu-principal-arvore-dos-setores-design.md)); falta, se um dia
       fizer sentido, os itens fixos (Mural, Diretório, Inventário, Administração) virarem nós
-- [ ] Marketplace de temas (empacotamento + documentação para terceiros) — trazido da Fase 5.
-      Os dois temas oficiais já provam o contrato; o que falta é o terceiro conseguir publicar e
-      instalar o próprio tema sem abrir este repositório. Os scripts das páginas do core (editor,
-      votação, processos, salas e recorte da foto) já não dependem de tema: vêm da Web
+- [x] Tema próprio isolado (2026-12-04): quem adota cria `src/Secco.Intranet.Themes.<Nome>` e o tema
+      entra na Web pelo nome, é conferido pelos testes do contrato e, se o nome configurado não existir,
+      a aplicação não sobe ([spec](specs/2026-12-04-tema-proprio-isolado-design.md),
+      [plano](plans/2026-12-04-tema-proprio-isolado.md)). Substitui o "Marketplace de temas". Os scripts
+      das páginas do core já não dependem de tema
       ([spec](specs/2026-12-04-scripts-de-comportamento-no-core-design.md))
 
 ## Fase 4 — Integrações externas
@@ -351,6 +352,7 @@ processos (maior risco técnico) só entra com a base já sólida.
 
 ## Fase 5 — Comunidade (pós-lançamento open source)
 
+- [ ] Publicar tema como pacote (marketplace), se houver demanda: hoje o pacote de contratos cairia no feed privado
 - [ ] Motor de processos v2: etapas condicionais (as paralelas por dependência já vieram na Fase 3)
 - [ ] Idioma inglês no produto (i18n): hoje toda tela, mensagem e rótulo são só em português.
       Abrir o código não obriga isso agora, mas amplia quem consegue adotar e contribuir depois

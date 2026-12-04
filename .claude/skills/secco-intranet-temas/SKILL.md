@@ -5,7 +5,7 @@ description: Convenção de temas via Razor Class Library (RCL) do produto secco
 
 # secco-intranet — Sistema de Temas
 
-Resume as decisões registradas em `docs/adr/secco-intranet-adrs.md` (ADR-0003, ADR-0004 e ADR-0019).
+Resume as decisões registradas em `docs/adr/secco-intranet-adrs.md` (ADR-0003, ADR-0004, ADR-0019 e ADR-0020).
 Ler as ADRs antes de decisões estruturais; este skill é o resumo operacional do dia a dia.
 O guia completo para quem escreve um tema está em `docs/temas.md`.
 
@@ -20,6 +20,11 @@ O guia completo para quem escreve um tema está em `docs/temas.md`.
 O projeto de contratos existe para quebrar o ciclo (o core referencia as RCLs pelos assets,
 então o tema não pode referenciar o core) e para que um tema de terceiro dependa de um
 projeto pequeno, não da Web inteira.
+
+A Web acha os temas pelo nome: todo `src/Secco.Intranet.Themes.<Nome>/Secco.Intranet.Themes.<Nome>.csproj`
+entra por uma `ProjectReference` com curinga (ADR-0020), então instalar um tema não edita o csproj da
+Web. A convenção de nome é obrigatória. `Intranet:Theme:Nome` sem tema instalado impede a subida, e os
+testes do contrato rodam para todo tema encontrado.
 
 ## A regra que sustenta tudo
 

@@ -271,7 +271,8 @@ A imagem:
   `Host: localhost` e sai com `0` ou `1`. O compose não precisa declarar healthcheck.
 
 Todo projeto sob `src/` entra na imagem sem editar o `Dockerfile`, inclusive um tema ou uma RCL
-sua. Projeto fora de `src/` precisa de `COPY` próprio.
+sua. Um tema `src/Secco.Intranet.Themes.<Nome>` entra na imagem e na Web sem editar o csproj nem o
+`Dockerfile`. Projeto fora de `src/` precisa de `COPY` próprio.
 
 Ao subir, a aplicação registra o aviso `No XML encryptor configured`. É esperado: as chaves ficam
 sem cifra em repouso, e por isso a pasta delas é tratada como segredo (ver "Backup e restauração").

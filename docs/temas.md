@@ -18,6 +18,34 @@ esconde uma suposição do primeiro tema — o segundo reaproveita `_PageHeader`
 `_Badge`, `_EmptyState` e `_Pagination` **sem alterar uma linha**, e reescreve só o que é
 genuinamente estrutural: cabeçalho, navegação e a folha de estilo.
 
+## Criando o seu tema
+
+Você não edita nenhum arquivo que o repositório da intranet também mantém: todo projeto
+`src/Secco.Intranet.Themes.<Nome>/Secco.Intranet.Themes.<Nome>.csproj` entra na Web sozinho
+([ADR-0020](adr/secco-intranet-adrs.md#adr-0020-tema-descoberto-pelo-nome-do-projeto)).
+
+1. Copie `src/Secco.Intranet.Themes.Horizontal` para `src/Secco.Intranet.Themes.<Nome>`, sem
+   `node_modules`, `bin` e `obj`. A cópia leva o `wwwroot/css/theme.css` já compilado, então o tema
+   funciona antes de você rodar o npm.
+2. Renomeie:
+   - o `.csproj`;
+   - a pasta `Themes/Horizontal` para `Themes/<Nome>`;
+   - o caminho dos assets no `_Layout` (`~/_content/Secco.Intranet.Themes.<Nome>`);
+   - o `data-theme="horizontal"` do `<html>` no `_Layout` (marcador só cosmético, mas renomeie);
+   - o `name` e o `description` no `package.json`, e o `name` no `package-lock.json` (ou rode o
+     `npm install` do passo seguinte, que reescreve o do lock). Não apague o lock;
+   - os comentários que citam Horizontal (csproj, `scripts/copy-assets.mjs`, `wwwroot/js/theme.js`
+     e os arquivos `.scss`), se quiser.
+
+   O `_ViewImports` e os namespaces não precisam mudar.
+3. `npm --prefix src/Secco.Intranet.Themes.<Nome> install` e `npm --prefix src/Secco.Intranet.Themes.<Nome> run build`.
+   O build é necessário a partir da primeira vez que você editar o `.scss`.
+4. `Intranet:Theme:Nome=<Nome>`. Um nome que não corresponde a um tema instalado impede a subida.
+5. `dotnet test`: os testes do contrato conferem o tema novo.
+
+O Horizontal é o ponto de partida porque reaproveitou as parciais do Vertical e reescreveu só o
+estrutural. Pôr o tema no `Secco.Intranet.slnx` é opcional, só para ele aparecer na IDE.
+
 ## Estrutura
 
 Um tema é uma Razor Class Library que referencia **apenas** `Secco.Intranet.Web.Theming`:
@@ -40,7 +68,9 @@ Secco.Intranet.Themes.<Nome>/
 │       └── Components/
 │           ├── Navigation/Default.cshtml
 │           ├── UserMenu/Default.cshtml
-│           └── Feedback/Default.cshtml
+│           ├── Notificacoes/Default.cshtml
+│           ├── Feedback/Default.cshtml
+│           └── PreVisualizacao/Default.cshtml
 └── wwwroot/                              ← servido em _content/<assembly>/
 ```
 
@@ -277,8 +307,14 @@ estreitas, foco de teclado visível, link de pular navegação, `aria-current` n
 }
 ```
 
-O projeto do tema precisa estar referenciado por `Secco.Intranet.Web` para que os assets da
-RCL sejam publicados. Trocar de tema é configuração — não exige deploy de código novo do core.
+O projeto do tema precisa se chamar `Secco.Intranet.Themes.<Nome>` e ficar em `src/`: a Web
+referencia todo `src/Secco.Intranet.Themes.*/Secco.Intranet.Themes.*.csproj` por curinga, e assim os
+assets da RCL são publicados sem editar o csproj. Trocar de tema é configuração.
+
+Um `Intranet:Theme:Nome` que não corresponde a um tema instalado **impede a aplicação de subir**,
+com a mensagem `O tema 'Acme' não está instalado. Temas encontrados: Horizontal, Vertical. Crie
+src/Secco.Intranet.Themes.Acme ou corrija Intranet:Theme:Nome.` A comparação é exata, inclusive
+maiúsculas e minúsculas. Nome vazio vale `Vertical`. O verbo `migrate` não valida o tema.
 
 Um tema sob `src/` entra na imagem sem editar o `Dockerfile`; fora de `src/`, precisa de `COPY`
 próprio nele.

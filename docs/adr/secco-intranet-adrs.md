@@ -5,7 +5,7 @@
 > Para mudar uma decisão, cria-se uma nova ADR que **substitui** a anterior — ADRs nunca são editadas retroativamente nem apagadas.
 > Decisões da plataforma (multi-tenancy, `Result<T>`, nomenclatura de banco...) estão em `secco-platform/docs/adr/secco-platform-adrs.md` — este documento cobre apenas decisões específicas deste produto.
 
-**Última atualização:** 2026-12-04 (ADR-0019 adicionada)
+**Última atualização:** 2026-12-04 (ADR-0020 adicionada)
 
 ---
 
@@ -953,3 +953,54 @@ estavam duplicados nos dois temas, e o bundle do editor era gerado duas vezes.
 - O teste `ScriptsDasPaginasTests` prende a regra: nenhuma view do core cita um tema pelo nome, e os
   scripts das páginas respondem 200 com cada tema ativo.
 
+## ADR-0020: Tema descoberto pelo nome do projeto
+
+**Status:** Aceita
+**Data:** 2026-12-04
+
+Complementa a ADR-0003.
+
+### Contexto
+A ADR-0003 fez do tema uma RCL e prometeu que trocar de tema é configuração. Instalar um tema no
+fork, porém, ainda obrigava a editar `Secco.Intranet.Web.csproj`, que referenciava o Vertical e o
+Horizontal por nome: um arquivo que muda a cada versão da intranet, onde a linha acrescentada vira
+conflito de merge. Além disso, nada conferia se o `Intranet:Theme:Nome` existia (um nome errado
+subia a aplicação com views sem layout de tema), e os testes do contrato só rodavam nos dois temas
+oficiais, com os nomes fixos. Quem adota queria fazer o próprio tema de forma isolada; não há
+demanda por um marketplace.
+
+### Decisão
+1. **Todo projeto `src/Secco.Intranet.Themes.*/Secco.Intranet.Themes.*.csproj` entra na Web** por
+   uma única `ProjectReference` com curinga. O core já exigia esse nome (o favicon redireciona para
+   `_content/Secco.Intranet.Themes.{Nome}/favicon.svg` e o `_content/<assembly>` dos assets segue o
+   nome do projeto). `Secco.Intranet.Web.Theming` não casa com o padrão. O `Dockerfile` já copia
+   `src/` inteiro, então a imagem leva o tema sem mudança.
+2. **Tema inexistente impede a subida.** Se nenhum assembly carregado se chama
+   `Secco.Intranet.Themes.<Nome>`, para o `<Nome>` de `Intranet:Theme:Nome`, a aplicação não sobe, e
+   a mensagem cita o valor configurado e lista os temas encontrados. A comparação é exata (ordinal),
+   porque `Themes/<Nome>/Views` e `_content/<assembly>` diferenciam maiúsculas no Linux. Nome vazio
+   continua valendo `Vertical`. O verbo `migrate` não valida o tema: só o host web depende dele.
+3. **Os testes do contrato rodam para todo tema encontrado** nas pastas `src/Secco.Intranet.Themes.*`
+   (`TemasInstalados`): classes de matiz do setor, barra da votação, classes que o core exige,
+   blocos de modo claro e escuro, parciais obrigatórias e renderização de uma página com layout. A
+   lista falha se não contiver o `Vertical`, para a suíte não passar vazia se a busca quebrar; quem
+   adota pode apagar o Horizontal.
+
+### Alternativas descartadas
+- **Pasta dedicada (`src/temas/`).** Criaria um segundo lugar para tema, e o nome do projeto já é
+  exigido pelo core.
+- **Tema num repositório separado, consumido como pacote NuGet.** Isolamento total, mas exige
+  publicar o pacote de contratos (hoje cairia no feed privado, que pede credencial até para leitura),
+  versioná-lo e resolver o acesso. É o marketplace, sem demanda; volta para a Fase 5 do roadmap,
+  condicionado a ela.
+
+### Consequências
+- Instalar um tema é criar a pasta `src/Secco.Intranet.Themes.<Nome>` e configurar
+  `Intranet:Theme:Nome`; nenhum arquivo que o repositório da intranet também mantém é editado, e
+  puxar uma versão nova não gera conflito por isso.
+- A consequência da ADR-0003, "trocar de tema é configuração", passa a valer também para instalar
+  tema no fork.
+- Um `Intranet:Theme:Nome` inexistente, que antes subia quebrado, agora impede a subida.
+- O tema do adotante é conferido pelos mesmos testes dos oficiais; os testes de tela (Playwright)
+  continuam só nos oficiais.
+- O nome da pasta e do projeto passa a ser convenção obrigatória, não preferência.
