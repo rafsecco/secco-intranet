@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Secco.Intranet.Web.Theming;
 
@@ -17,15 +18,21 @@ public static class ThemingServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		services.AddSingleton(serviceProvider =>
-		{
-			var options = new ThemeOptions();
-			serviceProvider.GetRequiredService<IConfiguration>()
-				.GetSection(ThemeOptions.SectionKey)
-				.Bind(options);
+		// Nome vazio vale o tema padrão; nome de tema não instalado derruba a subida (ver o validador).
+		services.AddOptions<ThemeOptions>()
+			.Configure<IConfiguration>((options, configuration) =>
+				configuration.GetSection(ThemeOptions.SectionKey).Bind(options))
+			.PostConfigure(options =>
+			{
+				if (string.IsNullOrWhiteSpace(options.Nome))
+				{
+					options.Nome = ThemeOptions.DefaultTheme;
+				}
+			})
+			.ValidateOnStart();
 
-			return options;
-		});
+		services.AddSingleton<IValidateOptions<ThemeOptions>, ValidadorDoTemaInstalado>();
+		services.AddSingleton(serviceProvider => serviceProvider.GetRequiredService<IOptions<ThemeOptions>>().Value);
 
 		// Registrado por último para que a prefixação das localizações do tema seja a
 		// transformação final — nenhum outro expander reordena o que ele decidiu.
