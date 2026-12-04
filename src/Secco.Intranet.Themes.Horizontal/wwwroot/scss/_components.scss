@@ -1101,7 +1101,7 @@ html.sc-js .sc-nav__sub.is-open {
 
 // --- Faixa da pre-visualizacao ("acessar como") ----------------------------------
 // Vem do PreVisualizacaoViewComponent, invocado uma vez pelo layout logo abaixo do cabecalho.
-// Usa as variaveis de aviso do Bootstrap, que ja mudam entre claro e escuro.
+// Cores dos tokens --sc-aviso-*, definidos nos tres blocos de _tokens.scss.
 .sc-pre-visualizacao {
   display: flex;
   flex-wrap: wrap;
@@ -1109,9 +1109,9 @@ html.sc-js .sc-nav__sub.is-open {
   justify-content: space-between;
   gap: .75rem 1.5rem;
   padding: .75rem 1.25rem;
-  border-bottom: 1px solid var(--bs-warning-border-subtle);
-  background-color: var(--bs-warning-bg-subtle);
-  color: var(--bs-warning-text-emphasis);
+  border-bottom: 1px solid var(--sc-aviso-border);
+  background-color: var(--sc-aviso-bg);
+  color: var(--sc-aviso-text);
   font-size: .875rem;
 
   &__texto {
@@ -1135,7 +1135,7 @@ html.sc-js .sc-nav__sub.is-open {
 
     li {
       padding: .0625rem .5rem;
-      border: 1px solid var(--bs-warning-border-subtle);
+      border: 1px solid var(--sc-aviso-border);
       border-radius: 999px;
       font-size: .75rem;
     }
@@ -1178,8 +1178,8 @@ html.sc-js .sc-nav__sub.is-open {
 
   &__sair:hover,
   &__sair:focus-visible {
-    background-color: var(--bs-warning-text-emphasis);
-    color: var(--bs-warning-bg-subtle);
+    background-color: var(--sc-aviso-text);
+    color: var(--sc-aviso-bg);
   }
 }
 
