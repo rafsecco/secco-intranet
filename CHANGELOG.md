@@ -5,6 +5,10 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+### Imagem Docker
+
+- **Correção:** a imagem da 0.5.0 não construía. O `HEALTHCHECK` do `src/Secco.Intranet.Web/Dockerfile` tinha um `\n` literal no lugar da quebra de linha, e o `docker build` parava com `Unknown type "\N" in HEALTHCHECK`. Quem constrói a própria imagem a partir da tag `v0.5.0` precisa desta correção.
+
 ## [0.5.0] - 2026-12-04
 
 Quinta versão marcada. Traz o "Acessar como": o `intranet-admin` vê a intranet como os perfis
