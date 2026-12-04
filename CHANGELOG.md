@@ -5,6 +5,12 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+## [0.5.1] - 2026-12-04
+
+Correção da 0.5.0, cuja imagem Docker não construía. Nada muda na aplicação, no banco ou na
+configuração: o "Antes de subir" é o da 0.5.0. A partir desta versão, o CI constrói a imagem a cada
+commit.
+
 ### Imagem Docker
 
 - **Correção:** a imagem da 0.5.0 não construía. O `HEALTHCHECK` do `src/Secco.Intranet.Web/Dockerfile` tinha um `\n` literal no lugar da quebra de linha, e o `docker build` parava com `Unknown type "\N" in HEALTHCHECK`. Quem constrói a própria imagem a partir da tag `v0.5.0` precisa desta correção.
