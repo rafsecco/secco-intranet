@@ -114,7 +114,7 @@ public sealed class SecureGateGestaoDeAcesso(
 					[.. u.EffectivePermissions ?? []],
 					[.. u.ExternalLogins ?? []],
 					u.TwoFactorEnabled,
-					[.. u.EffectiveRoles ?? []],
+					u.EffectiveRoles is null ? null : [.. u.EffectiveRoles],
 					u.DisplayName,
 					string.Equals(u.Membership, "Suspended", StringComparison.OrdinalIgnoreCase));
 			},

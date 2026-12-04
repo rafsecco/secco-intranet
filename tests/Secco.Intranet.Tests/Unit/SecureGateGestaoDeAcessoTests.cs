@@ -255,6 +255,37 @@ public class SecureGateGestaoDeAcessoTests
 	}
 
 	[Fact]
+	public async Task ObterUsuario_SemPerfisEfetivosNaResposta_MapeiaNulo()
+	{
+		var id = Guid.NewGuid();
+		var client = new ClientFalso { Usuario = new UserDetailDto { Id = id, Email = "a@x.com", Status = "Active", Roles = ["r1"] } };
+
+		var resultado = await Montar(client).ObterUsuarioAsync(id);
+
+		resultado.Value.PerfisEfetivos.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task ObterUsuario_ComPerfisEfetivosNaResposta_MapeiaPerfisNomeEVinculo()
+	{
+		var id = Guid.NewGuid();
+		var client = new ClientFalso
+		{
+			Usuario = new UserDetailDto
+			{
+				Id = id, Email = "a@x.com", Status = "Active", Roles = ["r1"],
+				EffectiveRoles = ["r1", "tenant-member"], DisplayName = "Ana", Membership = "Suspended",
+			},
+		};
+
+		var dto = (await Montar(client).ObterUsuarioAsync(id)).Value;
+
+		dto.PerfisEfetivos.Should().Equal("r1", "tenant-member");
+		dto.Nome.Should().Be("Ana");
+		dto.VinculoSuspenso.Should().BeTrue();
+	}
+
+	[Fact]
 	public async Task ObterUsuario_404_VirasUsuarioNaoEncontrado()
 	{
 		var resultado = await Montar(new ClientFalso { Falha = Api(404) }).ObterUsuarioAsync(Guid.NewGuid());
