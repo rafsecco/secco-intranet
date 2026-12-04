@@ -1,6 +1,6 @@
 # "Acessar como" — pré-visualização por perfis — design
 
-**Estado:** aprovado em 2026-12-04.
+**Estado:** entregue em 2026-12-04.
 
 Item ⛔ da Fase 4 do [roadmap](../roadmap.md), destravado pela
 [secco-platform#6](https://github.com/rafsecco/secco-platform/issues/6) (ADR-0060 da plataforma,

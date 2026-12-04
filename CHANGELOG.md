@@ -5,6 +5,20 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+**Antes de subir:** rodar o `migrate`, que aplica a migration `PreVisualizacoes`.
+
+### "Acessar como"
+
+Detalhes na [spec](docs/specs/2026-12-04-acessar-como-design.md). Destravado pela [secco-platform#6](https://github.com/rafsecco/secco-platform/issues/6) (ADR-0060 da plataforma).
+
+No detalhe de um usuário em `/acesso`, o `intranet-admin` tem o botão "Ver como esta pessoa". A intranet passa a mostrar menu, setores, páginas e botões como os perfis efetivos daquela pessoa mostram, inclusive "Todos os membros". A identidade continua sendo a de quem vê: notificações, pendências e o que vem de outros sistemas seguem sendo os seus.
+
+- **Só leitura:** com o modo ligado, todo envio de formulário, download de documento ou anexo e exportação é recusado com uma página explicando o modo.
+- **Faixa** em todas as telas, nos dois temas, com a pessoa, os perfis, o aviso quando a conta está desativada, bloqueada ou com vínculo suspenso, a hora em que expira e o botão "Sair da pré-visualização". O modo vence sozinho em 30 minutos.
+- **Trilha:** o início vai para a trilha de forma obrigatória (sem registro, o modo não começa); o fim, por saída ou expiração, também é registrado.
+- **Banco:** migration `PreVisualizacoes` (tabela `tb_pre_visualizacoes`, uma linha por pessoa que está pré-visualizando). Nada vai no cookie.
+- **Temas de terceiros:** o contrato ganhou `Components/PreVisualizacao/Default.cshtml` (`PreVisualizacaoModel`), invocado pelo `_Layout` logo depois do cabeçalho ([docs/temas.md](docs/temas.md)). Um tema que não o invoque esconde a faixa.
+
 ### Proxy reverso e healthcheck pelo SDK
 
 **Quebra de configuração.** A confiança em proxy reverso e o healthcheck do container passam a vir do `Secco.SDK.AspNetCore` 0.11 (ADR-0062 da plataforma), no lugar das versões próprias da Intranet.

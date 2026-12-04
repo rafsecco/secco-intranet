@@ -298,11 +298,14 @@ processos (maior risco técnico) só entra com a base já sólida.
       prazo) para a empresa, o setor ou setores escolhidos, e cada pessoa vota no Mural; quem organiza
       vê o resultado, encerra e muda o prazo (2026-11-29;
       [spec](specs/2026-11-29-votacao-design.md), [plano](plans/2026-11-29-votacao.md))
-- [ ] ⛔ "Acessar como" — o `intranet-admin` vê a intranet como outra pessoa vê (menu, setores,
-      painel de processos, pendências), para conferir permissões e suporte sem pedir a senha de
-      ninguém. Exclusivo do `intranet-admin` (ADR-0008). Depende da representação de usuário no
-      SecureGate ([secco-platform#6](https://github.com/rafsecco/secco-platform/issues/6)); entra
-      quando a plataforma publicar o recurso
+- [x] "Acessar como" — o `intranet-admin` vê a intranet com os perfis efetivos de outra pessoa
+      (menu, setores, páginas e botões), para conferir permissões sem pedir a senha de ninguém.
+      Pré-visualização só leitura, com faixa, expiração de 30 min e trilha de início e fim; o que é
+      pessoal do alvo (notificações, pendências) continua sendo de quem vê. Exclusivo do
+      `intranet-admin` (ADR-0008). A plataforma decidiu não emitir token de representação
+      ([secco-platform#6](https://github.com/rafsecco/secco-platform/issues/6), ADR-0060 dela)
+      (2026-12-04; [spec](specs/2026-12-04-acessar-como-design.md),
+      [plano](plans/2026-12-04-acessar-como.md))
 - [ ] `ItemMenu` além dos setores — a seção Setores do menu principal já vem da árvore de cada
       setor (setor = nível 0, submenus flutuantes, URL `/{setor}/{item}/…` —
       [spec](specs/2026-10-01-menu-principal-arvore-dos-setores-design.md)); falta, se um dia
