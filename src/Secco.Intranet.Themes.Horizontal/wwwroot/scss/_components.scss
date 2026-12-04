@@ -1099,6 +1099,90 @@ html.sc-js .sc-nav__sub.is-open {
   }
 }
 
+// --- Faixa da pre-visualizacao ("acessar como") ----------------------------------
+// Vem do PreVisualizacaoViewComponent, invocado uma vez pelo layout logo abaixo do cabecalho.
+// Usa as variaveis de aviso do Bootstrap, que ja mudam entre claro e escuro.
+.sc-pre-visualizacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  padding: .75rem 1.25rem;
+  border-bottom: 1px solid var(--bs-warning-border-subtle);
+  background-color: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+  font-size: .875rem;
+
+  &__texto {
+    display: flex;
+    align-items: flex-start;
+    gap: .625rem;
+  }
+
+  &__icone {
+    flex: none;
+    margin-top: .125rem;
+  }
+
+  &__perfis {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin: 0 0 0 .5rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: .0625rem .5rem;
+      border: 1px solid var(--bs-warning-border-subtle);
+      border-radius: 999px;
+      font-size: .75rem;
+    }
+  }
+
+  &__aviso,
+  &__nota {
+    margin: .25rem 0 0;
+  }
+
+  &__nota {
+    opacity: .85;
+    font-size: .8125rem;
+  }
+
+  &__acoes {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+
+    form {
+      margin: 0;
+    }
+  }
+
+  &__validade {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__sair {
+    padding: .375rem .75rem;
+    border: 1px solid currentcolor;
+    border-radius: var(--bs-border-radius);
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  &__sair:hover,
+  &__sair:focus-visible {
+    background-color: var(--bs-warning-text-emphasis);
+    color: var(--bs-warning-bg-subtle);
+  }
+}
+
 // --- Lista de documentos -------------------------------------------------------
 // Ganchos estaveis para temas de adotantes: .sc-doclist, .sc-doclist__item (--grupo),
 // .sc-doclist__filhos (docs/temas.md). O grupo e um subtitulo; os filhos ficam recuados.

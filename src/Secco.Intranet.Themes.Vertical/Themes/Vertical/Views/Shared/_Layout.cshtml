@@ -39,6 +39,9 @@
         </div>
     </header>
 
+    @* Modo "acessar como": a faixa so existe enquanto a pre-visualizacao esta ligada. *@
+    @await Component.InvokeAsync("PreVisualizacao")
+
     <div class="sc-shell">
         <nav class="sc-sidebar" id="sc-sidebar" aria-label="Navegação principal">
             @await Component.InvokeAsync("Navigation")

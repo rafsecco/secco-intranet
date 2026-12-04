@@ -66,6 +66,7 @@ Cada arquivo acima recebe um modelo de `Secco.Intranet.Web.Theming.Contracts`:
 | `Components/UserMenu/Default.cshtml` | `UserMenuModel` | Identidade e menu do avatar |
 | `Components/Notificacoes/Default.cshtml` | `NotificacoesModel` | Sino de notificações da barra superior |
 | `Components/Feedback/Default.cshtml` | `ToastModel` | Confirmação da ação que acabou de acontecer |
+| `Components/PreVisualizacao/Default.cshtml` | `PreVisualizacaoModel` | Faixa do modo "acessar como" |
 
 O `CardModel` tem um campo `Imagem` (`CardImagemModel(Url, Descricao)`): o tema desenha
 `<img class="sc-card__imagem" src alt loading="lazy">` **depois** do corpo, na largura do card, e
@@ -79,6 +80,8 @@ consequências para quem escreve um tema: o componente não renderiza nada quand
 mensagem — então o markup precisa suportar estar ausente —, e o aviso deve **chegar visível do
 servidor**, com o JS servindo só para fechá-lo. Um tema que dependa de script para exibir a
 confirmação engole o retorno da ação quando o script falha.
+
+A faixa da `PreVisualizacao` é invocada **uma vez pelo `_Layout`, logo depois do `</header>`**, e o componente não renderiza nada fora do modo "acessar como". O tema escreve um elemento com `role="status"` e a classe `sc-pre-visualizacao`, em cor de aviso nos dois modos (claro e escuro), com o rótulo da conta, os perfis, o aviso da conta quando houver, a hora de expiração e um `<form method="post" action="@Model.AcaoDeSaida">` com `@Html.AntiForgeryToken()` e o botão "Sair da pré-visualização". Como o `Feedback`, ela chega visível do servidor, sem depender de script.
 
 O sino mostra **apenas notificações não lidas**, e não oferece "marcar todas como lidas": o
 `Secco.NotificationHub` expõe contar não lidas, listar não lidas e marcar **uma** como lida, e

@@ -43,6 +43,9 @@
         </div>
     </header>
 
+    @* Modo "acessar como": a faixa so existe enquanto a pre-visualizacao esta ligada. *@
+    @await Component.InvokeAsync("PreVisualizacao")
+
     <main class="sc-main" id="conteudo">
         @RenderBody()
     </main>

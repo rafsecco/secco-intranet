@@ -1,0 +1,32 @@
+@model PreVisualizacaoModel
+@* Faixa do modo "acessar como": chega visivel do servidor e nao depende de script. O formulario
+   encerra o modo por POST com token antifalsificacao. *@
+<div class="sc-pre-visualizacao" role="status">
+    <div class="sc-pre-visualizacao__texto">
+        <i class="bi bi-eye-fill sc-pre-visualizacao__icone" aria-hidden="true"></i>
+        <div>
+            <strong>Você está vendo a intranet como @Model.RotuloDoAlvo</strong>
+            @if (Model.Perfis.Count > 0)
+            {
+                <ul class="sc-pre-visualizacao__perfis">
+                    @foreach (var perfil in Model.Perfis)
+                    {
+                        <li>@perfil</li>
+                    }
+                </ul>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.AvisoDaConta))
+            {
+                <p class="sc-pre-visualizacao__aviso">@Model.AvisoDaConta</p>
+            }
+            <p class="sc-pre-visualizacao__nota">Notificações, pendências e dados de outros sistemas continuam sendo os seus.</p>
+        </div>
+    </div>
+    <div class="sc-pre-visualizacao__acoes">
+        <span class="sc-pre-visualizacao__validade">Até @Model.ExpiraAs</span>
+        <form method="post" action="@Model.AcaoDeSaida">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="sc-pre-visualizacao__sair">Sair da pré-visualização</button>
+        </form>
+    </div>
+</div>
