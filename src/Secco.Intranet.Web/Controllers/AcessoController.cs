@@ -27,6 +27,7 @@ namespace Secco.Intranet.Web.Controllers;
 /// <param name="editarPermissoes">Edição das permissões de um perfil.</param>
 /// <param name="reconciliarPermissoes">Reconciliação em lote de permissões de setor e do Diretório.</param>
 /// <param name="listarBibliotecas">Lista de bibliotecas, para as permissões por biblioteca no perfil.</param>
+/// <param name="iniciarPreVisualizacao">Início da pré-visualização por perfis.</param>
 [SomenteIntranetAdmin]
 public sealed class AcessoController(
 	ListarPerfisHandler listarPerfis,
@@ -42,7 +43,8 @@ public sealed class AcessoController(
 	EncerrarSessoesHandler encerrarSessoes,
 	EditarPermissoesDoPerfilHandler editarPermissoes,
 	ReconciliarPermissoesHandler reconciliarPermissoes,
-	ListarBibliotecasHandler listarBibliotecas) : Controller
+	ListarBibliotecasHandler listarBibliotecas,
+	IniciarPreVisualizacaoHandler iniciarPreVisualizacao) : Controller
 {
 	/// <summary>Tela inicial, com as abas Perfis e Usuários.</summary>
 	/// <param name="aba"><c>usuarios</c> abre a aba de usuários; qualquer outro valor, a de perfis.</param>
@@ -210,6 +212,24 @@ public sealed class AcessoController(
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> EncerrarSessoes(Guid id, CancellationToken cancellationToken = default) =>
 		Concluir(await encerrarSessoes.HandleAsync(id, cancellationToken), "Sessões encerradas.", nameof(Usuario), new { id });
+
+	/// <summary>Inicia a pré-visualização da intranet com os perfis de um usuário.</summary>
+	/// <param name="id">Identificador do usuário a ser visto.</param>
+	/// <param name="cancellationToken">Token de cancelamento.</param>
+	[HttpPost]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> PreVisualizar(Guid id, CancellationToken cancellationToken = default)
+	{
+		var resultado = await iniciarPreVisualizacao.HandleAsync(id, cancellationToken);
+		if (resultado.IsFailure)
+		{
+			TempData[FeedbackViewComponent.ChaveDaMensagemDeErro] = resultado.Error.Description;
+
+			return RedirectToAction(nameof(Usuario), new { id });
+		}
+
+		return RedirectToAction("Index", "Mural");
+	}
 
 	/// <summary>Substitui a lista inteira de permissões de um perfil.</summary>
 	/// <param name="nome">Nome do perfil.</param>

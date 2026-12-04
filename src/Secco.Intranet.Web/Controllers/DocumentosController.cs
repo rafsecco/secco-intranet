@@ -3,6 +3,7 @@ using Microsoft.Net.Http.Headers;
 using Secco.Intranet.Application.Documentos;
 using Secco.Intranet.Application.Setores;
 using Secco.Intranet.Web.Navigation;
+using Secco.Intranet.Web.PreVisualizacao;
 using Secco.SharedKernel.Pagination;
 
 namespace Secco.Intranet.Web.Controllers;
@@ -35,6 +36,7 @@ public sealed class DocumentosController(
 	/// <param name="id">Identificador do documento.</param>
 	/// <param name="cancellationToken">Token de cancelamento.</param>
 	[HttpGet("{id:guid}/download")]
+	[BloqueadoNaPreVisualizacao]
 	public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken = default)
 	{
 		var query = new BaixarDocumentoQuery(

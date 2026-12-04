@@ -10,6 +10,8 @@
         rotulo,
         Acoes: new[] { new PageActionModel("Voltar", Url.Action("Index", new { aba = "usuarios" })!, "bi-arrow-left") });
 
+    var ePropriaConta = string.Equals(User.FindFirst(Secco.SharedKernel.Constants.SeccoClaims.Subject)?.Value, usuario.Id.ToString(), StringComparison.OrdinalIgnoreCase);
+
     var situacao = usuario.Situacao switch
     {
         SituacaoDoUsuario.Ativo => new BadgeModel("Ativo", BadgeVariante.Sucesso),
@@ -162,4 +164,10 @@
     <form method="post" asp-action="EncerrarSessoes" asp-route-id="@usuario.Id" class="d-inline">
         <button class="btn btn-outline-secondary" type="submit">Encerrar sessões</button>
     </form>
+    @if (!ePropriaConta)
+    {
+        <form method="post" asp-action="PreVisualizar" asp-route-id="@usuario.Id" class="d-inline">
+            <button class="btn btn-outline-secondary" type="submit">Ver como esta pessoa</button>
+        </form>
+    }
 </div>

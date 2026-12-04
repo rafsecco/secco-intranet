@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Pré-visualização é só leitura";
+
+    var cabecalho = new PageHeaderModel(
+        "Pré-visualização é só leitura",
+        "Saia da pré-visualização para fazer alterações ou baixar arquivos.");
+}
+
+<partial name="_PageHeader" model="cabecalho" />
+
+<div class="sc-panel">
+    <form method="post" asp-controller="PreVisualizacao" asp-action="Sair">
+        <button class="btn btn-primary" type="submit">Sair da pré-visualização</button>
+    </form>
+</div>

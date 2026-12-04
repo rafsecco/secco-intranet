@@ -3,6 +3,7 @@ using Microsoft.Net.Http.Headers;
 using Secco.Intranet.Application;
 using Secco.Intranet.Application.Processos;
 using Secco.Intranet.Web.Models.Processos;
+using Secco.Intranet.Web.PreVisualizacao;
 using Secco.Intranet.Web.Hosting;
 using Secco.Intranet.Web.Processos;
 using Secco.Intranet.Web.ViewComponents;
@@ -236,6 +237,7 @@ public sealed class ProcessosController(
 	/// <param name="anexoId">Anexo.</param>
 	/// <param name="cancellationToken">Token de cancelamento.</param>
 	[HttpGet("casos/{id:guid}/anexos/{anexoId:guid}")]
+	[BloqueadoNaPreVisualizacao]
 	public async Task<IActionResult> Anexo(Guid id, Guid anexoId, CancellationToken cancellationToken = default)
 	{
 		if (await quemAge.MontarAsync(User, cancellationToken) is not { } quem)

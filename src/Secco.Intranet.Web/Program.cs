@@ -38,7 +38,8 @@ if (SeccoHealthCheckCommand.IsHealthCheck(args))
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+// Pré-visualização "acessar como": o filtro recusa toda escrita e todo download com o modo ligado.
+builder.Services.AddControllersWithViews(opcoes => opcoes.Filters.Add<SomenteLeituraNaPreVisualizacaoFilter>());
 
 // Datas nos formulários no padrão da cultura configurada (Intranet:Formatos:Cultura, padrão pt-BR).
 builder.Services.AddIntranetFormatos(builder.Configuration);
