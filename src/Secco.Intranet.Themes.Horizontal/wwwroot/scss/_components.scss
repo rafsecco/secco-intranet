@@ -511,9 +511,11 @@ html.sc-js .sc-nav__sub.is-open {
     color: var(--bs-success-text-emphasis);
   }
 
+  // Tokens do tema, e nao os do Bootstrap: os --bs-warning-* so trocam com data-bs-theme="dark",
+  // e o modo escuro do sistema (media query, sem atributo) ficaria com as cores do claro.
   &--aviso {
-    background-color: var(--bs-warning-bg-subtle);
-    color: var(--bs-warning-text-emphasis);
+    background-color: var(--sc-aviso-bg);
+    color: var(--sc-aviso-text);
   }
 
   &--perigo {

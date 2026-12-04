@@ -19,6 +19,10 @@ No detalhe de um usuário em `/acesso`, o `intranet-admin` tem o botão "Ver com
 - **Banco:** migration `PreVisualizacoes` (tabela `tb_pre_visualizacoes`, uma linha por pessoa que está pré-visualizando). Nada vai no cookie.
 - **Temas de terceiros:** o contrato ganhou `Components/PreVisualizacao/Default.cshtml` (`PreVisualizacaoModel`), invocado pelo `_Layout` logo depois do cabeçalho ([docs/temas.md](docs/temas.md)). Um tema que não o invoque esconde a faixa.
 
+### Temas
+
+- **Correção:** o badge de aviso (por exemplo, "Bloqueado" na Área de acesso) ficava com as cores do modo claro quando o modo escuro vinha da preferência do sistema, sem escolha explícita no alternador. Ele passa a usar os tokens `--sc-aviso-*` do tema, definidos nos três blocos (claro, escuro do sistema, escuro explícito), os mesmos da faixa do "acessar como".
+
 ### Proxy reverso e healthcheck pelo SDK
 
 **Quebra de configuração.** A confiança em proxy reverso e o healthcheck do container passam a vir do `Secco.SDK.AspNetCore` 0.11 (ADR-0062 da plataforma), no lugar das versões próprias da Intranet.
