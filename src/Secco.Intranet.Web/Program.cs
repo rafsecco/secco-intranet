@@ -14,6 +14,7 @@ using Secco.Intranet.Web.Navigation;
 using Secco.Intranet.Web.Tenancy;
 using Secco.Intranet.Web.Theming;
 using Secco.SDK.AspNetCore.Extensions;
+using Secco.SDK.AspNetCore.HealthChecks;
 using Secco.SDK.EntityFrameworkCore.Migrations;
 using Secco.SDK.Logging;
 
@@ -26,6 +27,14 @@ using Secco.SDK.Logging;
 // individuais do SDK são usadas em vez de AddSeccoPlatform()/UseSeccoPlatform() — essas
 // exigem a seção Secco:Authentication (fail-fast) porque assumem um resource server JWT, e a
 // Intranet é um cliente humano (cookie de sessão), não um resource server.
+
+// HEALTHCHECK do container (ADR-0062 da plataforma): `dotnet Secco.Intranet.Web.dll healthcheck`
+// consulta /health/ready do próprio processo e sai antes de montar o host.
+if (SeccoHealthCheckCommand.IsHealthCheck(args))
+{
+	return await SeccoHealthCheckCommand.RunAsync();
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
@@ -97,9 +106,10 @@ builder.Services.AddHostedService<ValidacaoSecureGateHostedService>();
 // AddSeccoAuthorization() já registra um resolvedor por configuração (nega tudo por padrão).
 builder.Services.AddSeccoAuthorization();
 
-// Confiança em X-Forwarded-For/X-Forwarded-Proto, opt-in por configuração (ver a classe): só
-// habilite atrás de um reverse proxy que seja o único caminho até a aplicação.
-builder.Services.AddIntranetProxyForwarding(builder.Configuration);
+// Proxy reverso (ADR-0062 da plataforma): Secco:ReverseProxy:Enabled, com KnownNetworks
+// obrigatório quando ligado (a aplicação não sobe sem ele). Só X-Forwarded-For/-Proto, um salto,
+// e só vindos das redes listadas.
+builder.Services.AddSeccoForwardedHeaders();
 
 // Cabeçalhos de segurança (ADR-0057 da plataforma): CSP sem script nem estilo inline, nosniff,
 // Referrer-Policy, Permissions-Policy, frame-ancestors e HSTS. Ver IntranetSecurityHeadersExtensions.
@@ -118,7 +128,11 @@ if (SeccoCommands.IsMigrate(args))
 	return await app.Services.RunSeccoMigrationsAsync() ? 0 : 1;
 }
 
-// Primeiro do pipeline: os cabeçalhos saem no OnStarting, inclusive na página de erro e no 404 do
+// Primeiro do pipeline (ADR-0020): esquema e IP do cliente corrigidos antes de qualquer decisão
+// por eles, inclusive o HSTS dos cabeçalhos de segurança. Desligado, não faz nada.
+app.UseSeccoForwardedHeaders();
+
+// Logo depois: os cabeçalhos saem no OnStarting, inclusive na página de erro e no 404 do
 // UseStatusCodePages. O HSTS também vem daqui, por isso não há UseHsts().
 app.UseSeccoSecurityHeaders();
 
@@ -127,10 +141,6 @@ if (!app.Environment.IsDevelopment())
 	// ADR-0020: nunca expor stack trace/detalhe interno fora de Development.
 	app.UseExceptionHandler("/Home/Error");
 }
-
-// Antes de qualquer middleware que olhe esquema/IP da requisição (ADR-0020) — se a chave não
-// estiver ligada, isto não faz nada (ForwardedHeaders.None é o padrão do framework).
-app.UseForwardedHeaders();
 
 app.UseStatusCodePages();
 app.UseStaticFiles();

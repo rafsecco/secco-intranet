@@ -47,4 +47,7 @@ VOLUME /var/lib/intranet/chaves
 
 USER $APP_UID
 EXPOSE 8080
+
+# Verbo do SDK (ADR-0062 da plataforma): consulta /health/ready do próprio processo, sem curl/wget.
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \n    CMD ["dotnet", "Secco.Intranet.Web.dll", "healthcheck"]
 ENTRYPOINT ["dotnet", "Secco.Intranet.Web.dll"]

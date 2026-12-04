@@ -74,7 +74,7 @@ intranet-web ──► SQL Server ou PostgreSQL — um banco por tenant (ADR-000
 Com a plataforma em outro host, a Intranet tem o próprio proxy e chama os serviços pelos nomes
 públicos, pela internet ou pela rede interna da empresa. O compose de exemplo mostra as duas formas.
 
-A postura de rede que sustenta `Secco:ReverseProxy:Habilitado` (ver abaixo): a porta do
+A postura de rede que sustenta `Secco:ReverseProxy:Enabled` (ver abaixo): a porta do
 container **não pode ser alcançável diretamente** de fora — só o proxy a alcança. Num
 `docker-compose` isso é automático (a porta do serviço só é exposta ao host se você
 publicar `ports:`; não publique, deixe só o proxy publicar 443).
@@ -266,7 +266,9 @@ A imagem:
 - guarda os arquivos em `/var/lib/intranet/documentos` (documentos, fotos e imagens do Mural) e as
   chaves do DataProtection em `/var/lib/intranet/chaves`, as duas declaradas como `VOLUME`. O bind
   mount de cada uma precisa pertencer ao uid `1654`;
-- não traz `curl` nem `wget`: o healthcheck do exemplo de compose abaixo usa o `bash` da imagem.
+- traz o próprio `HEALTHCHECK`: o verbo `dotnet Secco.Intranet.Web.dll healthcheck` (do
+  `Secco.SDK.AspNetCore`, ADR-0062 da plataforma) consulta `/health/ready` do próprio processo com
+  `Host: localhost` e sai com `0` ou `1`. O compose não precisa declarar healthcheck.
 
 Todo projeto sob `src/` entra na imagem sem editar o `Dockerfile`, inclusive um tema ou uma RCL
 sua. Projeto fora de `src/` precisa de `COPY` próprio.
@@ -321,8 +323,9 @@ Convenção ASP.NET Core: `__` no nome da variável vira `:` na chave de configu
 | `Intranet__Login__ClientId` / `Intranet__Login__ClientSecret` | Sim | Client do **login interativo** (`AuthorizationCode`), separado do de máquina. Sem o `ClientId`, a aplicação não sobe fora de Development. |
 | `Secco__Tenancy__Tenants__{tenantId}__ConnectionString` | Sim, uma por tenant | Connection string do banco daquele tenant. `{tenantId}` é o GUID do tenant, hífens inclusos. |
 | `Intranet__Database__Provider` | Não (padrão `SqlServer`) | `SqlServer` ou `PostgreSql`. |
-| `Secco__ReverseProxy__Habilitado` | Sim, se atrás de proxy | `true` para confiar em `X-Forwarded-For`/`X-Forwarded-Proto`. Só ligue se a porta do container for inalcançável por fora do proxy — ver "Topologia". |
-| `AllowedHosts` | Recomendado | Domínio da instalação, por exemplo `intranet.exemplo.com.br` (vários separados por `;`). O padrão `*` aceita qualquer cabeçalho `Host`; com o domínio fixo, requisição com outro `Host` recebe 400, e o endereço de retorno do login nunca é montado com um host forjado. Se um healthcheck chama a aplicação por `localhost`, inclua `localhost` na lista. |
+| `Secco__ReverseProxy__Enabled` | Sim, se atrás de proxy | `true` para confiar em `X-Forwarded-For`/`X-Forwarded-Proto`. Só ligue se a porta do container for inalcançável por fora do proxy — ver "Topologia". |
+| `Secco__ReverseProxy__KnownNetworks__0` | Sim, com `Enabled=true` | Rede do proxy em CIDR; só cabeçalho vindo dela é aceito, e de um salto só. No mesmo host da plataforma, a sub-rede da rede `secco` (`SECCO_NETWORK_SUBNET` no `.env` dela, padrão `172.30.0.0/24`). Ausente ou inválida com `Enabled=true`, a aplicação não sobe. Mais redes: `__1`, `__2`. |
+| `AllowedHosts` | Recomendado | Domínio da instalação, por exemplo `intranet.exemplo.com.br` (vários separados por `;`). O padrão `*` aceita qualquer cabeçalho `Host`; com o domínio fixo, requisição com outro `Host` recebe 400, e o endereço de retorno do login nunca é montado com um host forjado. Inclua `localhost` na lista: o `HEALTHCHECK` da imagem chama a aplicação com `Host: localhost`, e sem ele o container fica `unhealthy`. |
 | `Intranet__Auditoria__LogStreamUrl` | Não, exceto para exportar | URL do `Secco.LogStream`. Vazia = trilha de auditoria não é gravada (modo silencioso, não é erro). **Exceção: a exportação Excel/PDF.** A trilha dela é fail-closed (ADR-0013), e fora de `Development` uma exportação sem a URL é recusada. |
 | `Intranet__Exportacao__MaxXlsxRows` | Não (padrão `100000`) | Maior número de linhas de uma planilha exportada. Teto do Excel: 1.048.575. Acima do limite, a exportação pede para restringir o filtro. |
 | `Intranet__Exportacao__MaxPdfRows` | Não (padrão `10000`) | Maior número de linhas de um PDF exportado (perto de 300 páginas). |
@@ -478,7 +481,9 @@ services:
       - Intranet__Login__ClientId=${INTRANET_LOGIN_CLIENT_ID}
       - Intranet__Login__ClientSecret=${INTRANET_LOGIN_CLIENT_SECRET}
       - Intranet__Documentos__Chave__ChaveAtiva=${INTRANET_DOCUMENTOS_CHAVE}
-      - Secco__ReverseProxy__Habilitado=true
+      - Secco__ReverseProxy__Enabled=true
+      # A sub-rede da rede secco (SECCO_NETWORK_SUBNET no .env da plataforma)
+      - Secco__ReverseProxy__KnownNetworks__0=${SECCO_NETWORK_SUBNET:-172.30.0.0/24}
       - Secco__Tenancy__Tenants__${TENANT_ID}__ConnectionString=${TENANT_CONNECTION_STRING}
       # Serviços opcionais da plataforma, pelos nomes públicos (dentro da rede, resolvem para o proxy)
       - Intranet__Auditoria__LogStreamUrl=${LOGSTREAM_URL:-}
@@ -490,12 +495,6 @@ services:
     volumes:
       - ${INTRANET_DADOS:-/srv/intranet}/documentos:/var/lib/intranet/documentos
       - ${INTRANET_DADOS:-/srv/intranet}/chaves:/var/lib/intranet/chaves
-    healthcheck:
-      # A imagem não tem curl/wget: o bash abre a conexão e confere o status 200.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
 
 networks:
   secco:
@@ -747,7 +746,8 @@ referenciam. `RESTORE VERIFYONLY` confirma o arquivo de backup, mas não substit
       nenhum segundo proxy.
 - [ ] Porta do container não publicada para fora do host — só o proxy alcança.
 - [ ] Em PRD, porta do banco fechada: só a aplicação e o DBA a alcançam.
-- [ ] `Secco:ReverseProxy:Habilitado=true` **só** com o ponto acima garantido.
+- [ ] `Secco:ReverseProxy:Enabled=true` **só** com o ponto acima garantido, e
+      `Secco:ReverseProxy:KnownNetworks` com a rede do proxy.
 - [ ] `migrate` da Intranet terminado com `0` antes do primeiro start.
 - [ ] Role `intranet-admin` criada e atribuída a alguém antes do primeiro login.
 - [ ] `GET /health/ready` → `200` depois de subir, e uma página da Intranet abrindo.
