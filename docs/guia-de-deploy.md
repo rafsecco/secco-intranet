@@ -83,11 +83,14 @@ publicar `ports:`; não publique, deixe só o proxy publicar 443).
 
 **Versão das imagens.** Use a versão de imagem da plataforma cuja linha na tabela de
 compatibilidade (no guia de implantação e no `CHANGELOG.md` do `secco-platform`) traz os clients que
-esta versão da Intranet usa. A Intranet 0.2.0 usa `Secco.SecureGate.Client` 0.26.0,
-`Secco.LogStream.Client` 0.5.0 e `Secco.NotificationHub.Client` 0.6.0. Os clients batem com a linha
-0.1.0 da tabela, mas é a partir das **imagens 0.2.0** que o NotificationHub lê tenants e permissões do
-SecureGate, e só com isso a integração de notificação funciona (ver o client de integração abaixo).
-Use as **imagens 0.2.0** ou mais novas.
+esta versão da Intranet usa. A Intranet usa `Secco.SecureGate.Client` 0.27.0,
+`Secco.LogStream.Client` 0.5.0 e `Secco.NotificationHub.Client` 0.6.0, a linha das **imagens 0.3.0**.
+Use as **imagens 0.3.0** ou mais novas. Com as 0.2.0, o SecureGate não devolve os perfis efetivos do
+usuário: o "Acessar como" não tem o que pré-visualizar, e as permissões efetivas em `/acesso` ficam sem
+as do perfil "Todos os membros". Com as 0.1.0, nem a integração de notificação funciona: só a partir
+das 0.2.0 o NotificationHub lê tenants e permissões do SecureGate (ver o client de integração abaixo).
+
+Até a Intranet 0.4.0, o client era o 0.26.0, e as imagens 0.2.0 bastavam.
 
 **1. Rode o `migrate` do SecureGate antes de subir.** Fora de Development, o SecureGate não migra o
 próprio banco nem roda o seed de referência no startup. Com migration pendente, **ele se recusa a
@@ -736,7 +739,7 @@ referenciam. `RESTORE VERIFYONLY` confirma o arquivo de backup, mas não substit
 - [ ] Bind mounts em `/var/lib/intranet/documentos` e `/var/lib/intranet/chaves`, com as pastas do
       host pertencendo ao uid `1654`: sem eles, recriar o container apaga os arquivos e desconecta
       todo mundo.
-- [ ] Plataforma implantada pelas imagens 0.2.0 ou mais novas, com os quatro serviços `healthy`.
+- [ ] Plataforma implantada pelas imagens 0.3.0 ou mais novas, com os quatro serviços `healthy`.
 - [ ] Usando LogStream ou NotificationHub: client de integração criado no tenant da Intranet, com o
       perfil `intranet-integracao` e as seis permissões, configurado em `Secco__LogStream__*` e
       `Secco__NotificationHub__*`.

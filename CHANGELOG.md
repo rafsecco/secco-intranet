@@ -5,7 +5,10 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
-**Antes de subir:** rodar o `migrate`, que aplica a migration `PreVisualizacoes`.
+**Antes de subir:**
+
+- Atualizar a plataforma para as **imagens 0.3.0** ou mais novas (`SECCO_VERSION=0.3.0`, pelo [guia de implantação](https://github.com/rafsecco/secco-platform/blob/main/docs/guia-de-implantacao.md) dela). Esta versão usa o `Secco.SecureGate.Client` 0.27.0, e só as imagens 0.3.0 devolvem os perfis efetivos do usuário. Com as 0.2.0, o "Acessar como" fica sem perfis para pré-visualizar, e as permissões efetivas em `/acesso` ficam sem as do perfil "Todos os membros". As imagens 0.3.0 não têm migration nem mudança de configuração.
+- Rodar o `migrate` da Intranet, que aplica a migration `PreVisualizacoes`.
 
 ### "Acessar como"
 
