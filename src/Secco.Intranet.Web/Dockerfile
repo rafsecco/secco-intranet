@@ -27,7 +27,7 @@ RUN --mount=type=secret,id=nuget_pat,required=true \
 
 COPY src/ src/
 
-# Os temas versionam o CSS/JS compilado em wwwroot: a imagem não precisa de Node.
+# Os temas e a Web versionam o CSS/JS compilado em wwwroot: a imagem não precisa de Node.
 RUN dotnet publish src/Secco.Intranet.Web/Secco.Intranet.Web.csproj \
     --configuration Release --output /app --no-restore /p:UseAppHost=false
 

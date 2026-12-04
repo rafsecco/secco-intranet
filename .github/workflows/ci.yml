@@ -75,18 +75,18 @@ jobs:
           name: test-results
           path: TestResults/
 
-  theme-assets:
-    # O CSS e os bundles compilados dos temas são versionados. Este job reconstrói a partir do
+  assets:
+    # O CSS e os bundles compilados dos temas e os scripts da Web são versionados. Este job reconstrói a partir do
     # SCSS e dos pacotes travados no package-lock e reprova se o resultado divergir do commit:
     # pega o SCSS editado sem rodar `npm run build`.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        theme: [Vertical, Horizontal]
+        projeto: [Themes.Vertical, Themes.Horizontal, Web]
     defaults:
       run:
-        working-directory: src/Secco.Intranet.Themes.${{ matrix.theme }}
+        working-directory: src/Secco.Intranet.${{ matrix.projeto }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -96,7 +96,7 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-          cache-dependency-path: src/Secco.Intranet.Themes.${{ matrix.theme }}/package-lock.json
+          cache-dependency-path: src/Secco.Intranet.${{ matrix.projeto }}/package-lock.json
 
       - name: Install
         run: npm ci --no-audit --no-fund
@@ -107,12 +107,12 @@ jobs:
       - name: Assets compilados em dia com o fonte
         run: |
           if ! git diff --exit-code --stat -- wwwroot; then
-            echo "::error::Assets do tema ${{ matrix.theme }} desatualizados: rode 'npm run build' na pasta do tema e commite o resultado."
+            echo "::error::Assets de ${{ matrix.projeto }} desatualizados: rode 'npm run build' na pasta do projeto e commite o resultado."
             exit 1
           fi
           untracked=$(git ls-files --others --exclude-standard -- wwwroot)
           if [ -n "$untracked" ]; then
             echo "$untracked"
-            echo "::error::O build gerou arquivos não versionados no tema ${{ matrix.theme }}."
+            echo "::error::O build gerou arquivos não versionados em ${{ matrix.projeto }}."
             exit 1
           fi

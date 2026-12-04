@@ -30,5 +30,3 @@ for (const [source] of fonts) {
 
 await copyFile(from('bootstrap/dist/js/bootstrap.bundle.min.js'), to('js', 'bootstrap.bundle.min.js'));
 console.log('js/bootstrap.bundle.min.js');
-
-await mkdir(to('css'), { recursive: true });
