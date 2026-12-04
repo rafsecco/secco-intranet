@@ -35,4 +35,14 @@
     <InternalsVisibleTo Include="Secco.Intranet.Tests" />
   </ItemGroup>
 
+  <!-- Fontes e dependências do build de JS não são conteúdo publicado. -->
+  <ItemGroup>
+    <Content Remove="node_modules\**" />
+    <None Remove="node_modules\**" />
+    <Content Remove="package*.json" />
+    <None Remove="package*.json" />
+    <Content Remove="scripts\**" />
+    <None Remove="scripts\**" />
+  </ItemGroup>
+
 </Project>

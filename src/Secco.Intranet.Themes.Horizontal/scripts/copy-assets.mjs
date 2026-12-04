@@ -31,6 +31,3 @@ for (const [source] of fonts) {
 
 await copyFile(from('bootstrap/dist/js/bootstrap.bundle.min.js'), to('js', 'bootstrap.bundle.min.js'));
 console.log('js/bootstrap.bundle.min.js');
-
-// O editor nao entra aqui: o JS vem de `npm run build:js` (bundle Tiptap autocontido) e o CSS vive
-// no Sass do tema.

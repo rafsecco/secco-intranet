@@ -32,12 +32,3 @@ await copyFile(from('bootstrap/dist/js/bootstrap.bundle.min.js'), to('js', 'boot
 console.log('js/bootstrap.bundle.min.js');
 
 await mkdir(to('css'), { recursive: true });
-
-// O editor nao entra aqui: o JS vem de `npm run build:js` (bundle Tiptap autocontido) e o CSS vive
-// no Sass do tema.
-
-// Cropper.js (MIT) recorta a foto do colaborador antes do envio. Script e folha de estilo
-// proprios do Cropper; o comportamento da tela fica em wwwroot/js/recorte-foto.js.
-await copyFile(from('cropperjs/dist/cropper.min.js'), to('js', 'cropper.min.js'));
-await copyFile(from('cropperjs/dist/cropper.min.css'), to('css', 'cropper.min.css'));
-console.log('vendor/js/cropper.min.js e vendor/css/cropper.min.css');

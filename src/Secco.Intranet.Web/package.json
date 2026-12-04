@@ -1,0 +1,24 @@
+{
+  "name": "secco-intranet-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build dos scripts das paginas do core: bundle do editor (Tiptap) e Cropper.js.",
+  "license": "MIT",
+  "scripts": {
+    "build": "npm run copy:assets && npm run build:js",
+    "build:js": "esbuild scripts/editor-bundle.js --bundle --minify --format=iife --global-name=seccoEditor --outfile=wwwroot/js/vendor/editor-tiptap.js --log-level=warning",
+    "copy:assets": "node scripts/copy-assets.mjs"
+  },
+  "devDependencies": {
+    "@tiptap/core": "3.33.0",
+    "@tiptap/extension-image": "3.33.0",
+    "@tiptap/extension-table": "3.33.0",
+    "@tiptap/extension-underline": "3.33.0",
+    "@tiptap/markdown": "3.33.0",
+    "@tiptap/pm": "3.33.0",
+    "@tiptap/starter-kit": "3.33.0",
+    "cropperjs": "1.6.2",
+    "esbuild": "^0.28.2",
+    "marked": "17.0.6"
+  }
+}

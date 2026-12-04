@@ -1,6 +1,6 @@
 // Entrada do bundle do editor do mural. O esbuild empacota o Tiptap num IIFE autocontido e expoe
 // o global `seccoEditor`, que wwwroot/js/editor.js usa. O resultado e versionado em
-// wwwroot/vendor/js/editor-tiptap.js: `dotnet run` precisa funcionar sem Node instalado.
+// wwwroot/js/vendor/editor-tiptap.js: `dotnet run` precisa funcionar sem Node instalado.
 import { Editor } from '@tiptap/core';
 import { Markdown } from '@tiptap/markdown';
 import { TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
