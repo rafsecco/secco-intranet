@@ -21,7 +21,7 @@ No detalhe de um usuário em `/acesso`, o `intranet-admin` tem o botão "Ver com
 
 ### Temas
 
-- **Correção:** o badge de aviso (por exemplo, "Bloqueado" na Área de acesso) ficava com as cores do modo claro quando o modo escuro vinha da preferência do sistema, sem escolha explícita no alternador. Ele passa a usar os tokens `--sc-aviso-*` do tema, definidos nos três blocos (claro, escuro do sistema, escuro explícito), os mesmos da faixa do "acessar como".
+- **Correção:** os badges de estado ("Ativo", "Bloqueado", "Desativado"), o anel da publicação urgente e o ícone dos avisos de sucesso e de erro ficavam com as cores do modo claro quando o modo escuro vinha da preferência do sistema, sem escolha explícita no alternador. Os `--bs-*-subtle` do Bootstrap só trocam com `data-bs-theme="dark"`. Passam a usar os tokens `--sc-sucesso-*`, `--sc-aviso-*` e `--sc-perigo-*` do tema, definidos nos três blocos (claro, escuro do sistema, escuro explícito). **Temas de terceiros** que copiaram o tema padrão têm o mesmo problema e podem seguir o mesmo caminho.
 
 ### Proxy reverso e healthcheck pelo SDK
 

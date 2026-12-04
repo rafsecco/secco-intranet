@@ -518,6 +518,8 @@ html.sc-js .sc-nav__sub.is-open {
 }
 
 // --- Badge -----------------------------------------------------------------
+// Cores de estado pelos tokens --sc-sucesso/aviso/perigo-*, e nao pelos --bs-*-subtle do Bootstrap:
+// esses so trocam com data-bs-theme="dark", e o modo escuro do sistema ficaria com as do claro.
 .sc-badge {
   display: inline-flex;
   align-items: center;
@@ -535,20 +537,18 @@ html.sc-js .sc-nav__sub.is-open {
   }
 
   &--sucesso {
-    background-color: var(--bs-success-bg-subtle);
-    color: var(--bs-success-text-emphasis);
+    background-color: var(--sc-sucesso-bg);
+    color: var(--sc-sucesso-text);
   }
 
-  // Tokens do tema, e nao os do Bootstrap: os --bs-warning-* so trocam com data-bs-theme="dark",
-  // e o modo escuro do sistema (media query, sem atributo) ficaria com as cores do claro.
   &--aviso {
     background-color: var(--sc-aviso-bg);
     color: var(--sc-aviso-text);
   }
 
   &--perigo {
-    background-color: var(--bs-danger-bg-subtle);
-    color: var(--bs-danger-text-emphasis);
+    background-color: var(--sc-perigo-bg);
+    color: var(--sc-perigo-text);
   }
 }
 
@@ -740,8 +740,8 @@ html.sc-js .sc-nav__sub.is-open {
 // card: o cabecalho ja identifica o comunicado, e repetir titulo e meta seria duplicata.
 .sc-urgente .sc-card,
 .sc-panel.sc-urgente {
-  border-color: var(--bs-danger-border-subtle);
-  box-shadow: 0 0 0 3px var(--bs-danger-bg-subtle);
+  border-color: var(--sc-perigo-border);
+  box-shadow: 0 0 0 3px var(--sc-perigo-bg);
 }
 
 // Corpo vindo do markdown: o Razor nao controla essas tags, entao o espacamento vem daqui.
@@ -1137,18 +1137,18 @@ html.sc-js .sc-nav__sub.is-open {
   }
 
   &--sucesso {
-    border-color: var(--bs-success-border-subtle);
+    border-color: var(--sc-sucesso-border);
 
     .sc-toast__icone {
-      color: var(--bs-success-text-emphasis);
+      color: var(--sc-sucesso-text);
     }
   }
 
   &--erro {
-    border-color: var(--bs-danger-border-subtle);
+    border-color: var(--sc-perigo-border);
 
     .sc-toast__icone {
-      color: var(--bs-danger-text-emphasis);
+      color: var(--sc-perigo-text);
     }
   }
 }
