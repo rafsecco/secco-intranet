@@ -8,19 +8,13 @@ namespace Secco.Intranet.Web.Theming;
 /// Os temas instalados são as partes de aplicação <c>Secco.Intranet.Themes.*</c> (ADR-0020).
 /// </summary>
 /// <param name="partes">Gerenciador de partes do MVC, registrado por <c>AddControllersWithViews</c>.</param>
-internal sealed class ValidadorDoTemaInstalado(ApplicationPartManager? partes) : IValidateOptions<ThemeOptions>
+internal sealed class ValidadorDoTemaInstalado(ApplicationPartManager partes) : IValidateOptions<ThemeOptions>
 {
 	private const string Prefixo = "Secco.Intranet.Themes.";
 
 	/// <inheritdoc />
 	public ValidateOptionsResult Validate(string? name, ThemeOptions options)
 	{
-		if (partes is null)
-		{
-			return ValidateOptionsResult.Fail(
-				"O sistema de temas exige o MVC registrado (AddControllersWithViews) para descobrir os temas instalados.");
-		}
-
 		var instalados = partes.ApplicationParts
 			.Select(parte => parte.Name)
 			.Where(nome => nome.StartsWith(Prefixo, StringComparison.Ordinal))
