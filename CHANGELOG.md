@@ -5,6 +5,14 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+## [0.5.0] - 2026-12-04
+
+Quinta versão marcada. Traz o "Acessar como": o `intranet-admin` vê a intranet como os perfis
+efetivos de outra pessoa a mostram, só para leitura, com faixa, expiração e trilha. Junto vêm o tema
+próprio sem editar o core, os scripts das páginas no core, a correção das cores no modo escuro do
+sistema, e o proxy reverso e o healthcheck pelo SDK, que mudam a configuração. As seções listam o que
+muda para quem já roda a 0.4.0.
+
 **Antes de subir:**
 
 - Atualizar a plataforma para as **imagens 0.3.0** ou mais novas (`SECCO_VERSION=0.3.0`, pelo [guia de implantação](https://github.com/rafsecco/secco-platform/blob/main/docs/guia-de-implantacao.md) dela). Esta versão usa o `Secco.SecureGate.Client` 0.27.0, e só as imagens 0.3.0 devolvem os perfis efetivos do usuário. Com as 0.2.0, o "Acessar como" fica sem perfis para pré-visualizar, e as permissões efetivas em `/acesso` ficam sem as do perfil "Todos os membros". As imagens 0.3.0 não têm migration nem mudança de configuração.
