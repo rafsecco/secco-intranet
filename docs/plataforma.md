@@ -17,7 +17,7 @@ Duas regras sustentam esta lista:
 
 | Demanda | O que trava | Issue |
 |---|---|---|
-| Nenhuma no momento. | | |
+| `Secco.SDK.Testing`: databases no SQL Server do processo sem `WebApplicationFactory` | Nada trava. A `BancosDeMigracaoFixture` usa uma subclasse mínima de `SeccoApiFactory<Program>` só para chegar ao servidor do processo ([ADR-0021](adr/secco-intranet-adrs.md)); a subclasse sai quando a API pública existir | [#56](https://github.com/rafsecco/secco-platform/issues/56) |
 
 ## Descartadas
 

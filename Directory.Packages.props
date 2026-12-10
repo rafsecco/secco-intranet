@@ -66,9 +66,10 @@
     <!-- Base das factories de integração da plataforma (ADR-0027): traz o Testcontainers
          e a instância de SQL Server, então o produto não reescreve a própria factory. -->
     <PackageVersion Include="Secco.SDK.Testing" Version="0.2.1" />
-    <!-- O SDK.Testing também o traz; os testes de migration usam o builder diretamente. -->
+    <!-- Só o SDK.Testing o usa (o SQL Server dos testes de migration é o do processo, ADR-0021);
+         a versão fica aqui para o pinning transitivo mantê-lo na linha do Testcontainers.PostgreSql. -->
     <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
-    <!-- Mesma linha do Testcontainers.MsSql: os testes de migration sobem um Postgres real. -->
+    <!-- Os testes de migration sobem um Postgres real. -->
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
   </ItemGroup>
 

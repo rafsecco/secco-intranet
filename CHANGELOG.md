@@ -5,6 +5,15 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+### Testes: um único SQL Server por rodada
+
+Os testes de migration e de concorrência (`BancosDeMigracaoFixture`) subiam um SQL Server próprio, com
+outra imagem (`2022-latest`), ao lado do SQL Server do processo de teste. Uma rodada baixava duas
+imagens de ~2,2 GB e mantinha dois SQL Servers em memória, e o disco do agente do CI chegava a 96%.
+Agora eles usam o SQL Server do processo, ou a instância de `SECCO_TEST_SQLSERVER`, e derrubam no fim os
+databases `migracao_*` que criaram ([ADR-0021](docs/adr/secco-intranet-adrs.md)). O Postgres continua
+como estava. Não muda nada para quem roda a Intranet.
+
 ## [0.5.2] - 2026-12-10
 
 Correção de segurança da 0.5.1, sem mudança de funcionalidade, de API ou de banco. Leva o .NET a
