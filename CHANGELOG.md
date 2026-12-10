@@ -5,6 +5,12 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+## [0.5.2] - 2026-12-10
+
+Correção de segurança da 0.5.1, sem mudança de funcionalidade, de API ou de banco. Leva o .NET a
+10.0.16 e os pacotes da plataforma às versões de 2026-12-10, e passa a exigir as imagens 0.4.0 da
+plataforma.
+
 **Antes de subir:** atualizar a plataforma para as **imagens 0.4.0** ou mais novas (`SECCO_VERSION=0.4.0`), e construir a imagem da Intranet com `docker build --pull` (ver o [guia de deploy](docs/guia-de-deploy.md)). Não há migration nem mudança de configuração.
 
 ### Segurança: .NET 10.0.16 e pacotes da plataforma de 2026-12-10
