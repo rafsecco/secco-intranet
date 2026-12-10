@@ -83,14 +83,16 @@ publicar `ports:`; não publique, deixe só o proxy publicar 443).
 
 **Versão das imagens.** Use a versão de imagem da plataforma cuja linha na tabela de
 compatibilidade (no guia de implantação e no `CHANGELOG.md` do `secco-platform`) traz os clients que
-esta versão da Intranet usa. A Intranet usa `Secco.SecureGate.Client` 0.27.0,
-`Secco.LogStream.Client` 0.5.0 e `Secco.NotificationHub.Client` 0.6.0, a linha das **imagens 0.3.0**.
-Use as **imagens 0.3.0** ou mais novas. Com as 0.2.0, o SecureGate não devolve os perfis efetivos do
-usuário: o "Acessar como" não tem o que pré-visualizar, e as permissões efetivas em `/acesso` ficam sem
-as do perfil "Todos os membros". Com as 0.1.0, nem a integração de notificação funciona: só a partir
-das 0.2.0 o NotificationHub lê tenants e permissões do SecureGate (ver o client de integração abaixo).
+esta versão da Intranet usa. A Intranet usa `Secco.SecureGate.Client` 0.27.1,
+`Secco.LogStream.Client` 0.5.1 e `Secco.NotificationHub.Client` 0.6.0, a linha das **imagens 0.4.0**.
+Use as **imagens 0.4.0** ou mais novas. O contrato é o mesmo das 0.3.0, mas as imagens 0.1.0 a 0.3.0
+rodam sobre um runtime do .NET vulnerável à CVE-2026-136581 (negação de serviço), corrigido no 10.0.16
+das 0.4.0. Com as 0.2.0, além disso, o SecureGate não devolve os perfis efetivos do usuário: o "Acessar
+como" não tem o que pré-visualizar, e as permissões efetivas em `/acesso` ficam sem as do perfil "Todos
+os membros". Com as 0.1.0, nem a integração de notificação funciona: só a partir das 0.2.0 o
+NotificationHub lê tenants e permissões do SecureGate (ver o client de integração abaixo).
 
-Até a Intranet 0.4.0, o client era o 0.26.0, e as imagens 0.2.0 bastavam.
+Até a Intranet 0.4.0, o client era o 0.26.0, e as imagens 0.2.0 bastavam. A 0.5.x pedia as 0.3.0.
 
 **1. Rode o `migrate` do SecureGate antes de subir.** Fora de Development, o SecureGate não migra o
 próprio banco nem roda o seed de referência no startup. Com migration pendente, **ele se recusa a
@@ -166,9 +168,12 @@ do cache de permissões. O secret só alcança o tenant da Intranet: um `X-Tenan
 recusado com `400`.
 
 O client de gestão **não** entra em `SecureGate:PlatformClients`: quem o cria é o operador da
-instalação, pela API do SecureGate, no tenant da Intranet (`POST /api/v1/tenants/{id}/clients`, com os
-escopos `securegate:tenant-manage` e `directory:read`). O secret volta só nessa resposta; guarde-o na
-hora e configure-o em `Secco__SecureGate__TenantManagement__ClientId`/`ClientSecret`. Cada escrita
+instalação, no tenant da Intranet, com os escopos `securegate:tenant-manage` e `directory:read`. Ele
+pode criá-lo pelo AdminPortal, na seção **Clients** da página do tenant (imagens 0.4.0 ou mais novas),
+ou pela API do SecureGate (`POST /api/v1/tenants/{id}/clients`). O secret aparece uma única vez: na
+caixa da tela, que o descarta ao fechar, ou na resposta da API. Guarde-o na hora e configure-o em
+`Secco__SecureGate__TenantManagement__ClientId`/`ClientSecret`. O client de integração se cria do
+mesmo jeito, e os dois admitem rotação do secret pela mesma seção. Cada escrita
 desse client é registrada pelo próprio SecureGate, no banco dele, antes de acontecer (ADR-0054 da
 plataforma): não depende do LogStream nem de `SecureGate:Audit`. Se a gravação falhar, a escrita recebe
 `503` e não acontece. Quem lê essa trilha é o operador, no AdminPortal (seção "Trilha" do tenant).
@@ -252,12 +257,16 @@ com BuildKit:
 ```bash
 export NUGET_PAT=ghp_xxx   # PAT com escopo read:packages (ou: export NUGET_PAT=$(gh auth token))
 
-docker build \
+docker build --pull \
   -f src/Secco.Intranet.Web/Dockerfile \
   -t intranet-web:<versao> \
   --secret id=nuget_pat,env=NUGET_PAT \
   .
 ```
+
+O `--pull` baixa de novo as bases `sdk:10.0` e `aspnet:10.0`. Essas tags acompanham o patch mais
+recente do .NET, mas sem `--pull` o Docker reaproveita a base que já estiver no cache da máquina, e a
+imagem nova sairia com o runtime antigo. Foi assim com a CVE-2026-136581, corrigida no runtime 10.0.16.
 
 O PAT entra como BuildKit secret e só existe no ambiente do comando de restore: não vai para
 arquivo, camada nem `docker history`. O usuário do feed é `intranet` por padrão (o GitHub
@@ -739,7 +748,7 @@ referenciam. `RESTORE VERIFYONLY` confirma o arquivo de backup, mas não substit
 - [ ] Bind mounts em `/var/lib/intranet/documentos` e `/var/lib/intranet/chaves`, com as pastas do
       host pertencendo ao uid `1654`: sem eles, recriar o container apaga os arquivos e desconecta
       todo mundo.
-- [ ] Plataforma implantada pelas imagens 0.3.0 ou mais novas, com os quatro serviços `healthy`.
+- [ ] Plataforma implantada pelas imagens 0.4.0 ou mais novas, com os quatro serviços `healthy`.
 - [ ] Usando LogStream ou NotificationHub: client de integração criado no tenant da Intranet, com o
       perfil `intranet-integracao` e as seis permissões, configurado em `Secco__LogStream__*` e
       `Secco__NotificationHub__*`.

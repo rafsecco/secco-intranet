@@ -5,6 +5,17 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
+**Antes de subir:** atualizar a plataforma para as **imagens 0.4.0** ou mais novas (`SECCO_VERSION=0.4.0`), e construir a imagem da Intranet com `docker build --pull` (ver o [guia de deploy](docs/guia-de-deploy.md)). Não há migration nem mudança de configuração.
+
+### Segurança: .NET 10.0.16 e pacotes da plataforma de 2026-12-10
+
+Os alertas de 2026-12-10 (CVE-2026-128145 e CVE-2026-136581, ambos de negação de serviço) derrubaram o restore: o `Microsoft.Bcl.Cryptography` 10.0.2, que chegava pelo `Microsoft.IdentityModel` do OpenID Connect e do SqlClient, reprovava com `NU1903`, porque o build trata vulnerabilidade como erro.
+
+- **Pacotes da plataforma**, sem mudança de API: `Secco.SharedKernel` 0.7.17, `Secco.SDK.AspNetCore` 0.11.2, `Secco.SDK.ClientCredentials` 0.1.25, `Secco.SDK.Logging` 0.2.1, `Secco.SDK.Testing` 0.2.1, `Secco.SecureGate.Client` 0.27.1 e `Secco.LogStream.Client` 0.5.1. O SDK 0.11.2 declara o `Microsoft.Bcl.Cryptography` 10.0.16, e os demais acompanham a cadeia de versões.
+- **.NET:** a família 10.0.15 (EF Core, OpenID Connect, `Microsoft.Extensions.*`, `System.Security.Cryptography.Pkcs` e `Microsoft.AspNetCore.Mvc.Testing`) sobe para a 10.0.16, que os pacotes novos exigem.
+- **Imagens da plataforma 0.4.0:** o contrato é o mesmo das 0.3.0, sobre o runtime 10.0.16. As 0.1.0 a 0.3.0 rodam sobre runtime vulnerável à CVE-2026-136581. O AdminPortal 0.4.0 cria, altera e rotaciona os clients de produto do tenant pela tela (seção **Clients**), inclusive o de gestão e o de integração da Intranet.
+- **Imagem da Intranet:** a base `aspnet:10.0` já traz o runtime 10.0.16, mas só com `--pull` o build deixa de usar uma base antiga do cache.
+
 ## [0.5.1] - 2026-12-04
 
 Correção da 0.5.0, cuja imagem Docker não construía. Nada muda na aplicação, no banco ou na
