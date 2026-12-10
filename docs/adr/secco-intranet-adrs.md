@@ -1015,45 +1015,43 @@ demanda por um marketplace.
 ### Contexto
 A ADR-0018 manteve um par de containers próprio para a `BancosDeMigracaoFixture`, a coleção dos testes
 de migration e de concorrência, que testam o engine direto, sem host. O SQL Server desse par usava a
-imagem `mcr.microsoft.com/mssql/server:2022-latest`, e o SQL Server do processo, que o
-`Secco.SDK.Testing` 0.2.1 sobe para as factories, usa a `2022-CU14-ubuntu-22.04`. Uma rodada completa
+imagem `mcr.microsoft.com/mssql/server:2022-latest`. O SQL Server do processo, que o
+`Secco.SDK.Testing` 0.2.1 subia para as factories, usava a `2022-CU14-ubuntu-22.04`. Uma rodada completa
 baixava duas imagens de ~2,2 GB e mantinha dois SQL Servers em memória (~700 MB cada). Num agente hosted
 do CI (2 vCPU, 7 GB de RAM, ~14 GB livres), o disco chegava a 96% durante o `dotnet test`.
 
-O SDK não expõe o servidor do processo fora da `SeccoApiFactory`: o servidor, a instância com sufixo e
-limpeza e a constante da imagem são `internal`. O que é público é a própria factory, com
-`InitializeAsync`, `GetConnectionStringFor(nome)` e o dispose, que derruba os databases que ela entregou.
-O host só é construído no primeiro `Services` ou `CreateClient`.
+Na 0.2.1, só a `SeccoApiFactory` chegava ao servidor do processo; o servidor e a imagem eram
+`internal`. A demanda foi aberta em [secco-platform#56](https://github.com/rafsecco/secco-platform/issues/56),
+e o `Secco.SDK.Testing` 0.3.0 (ADR-0064 da plataforma) trouxe o `SeccoTestSqlServer`: databases no mesmo
+servidor da factory, com sufixo próprio e limpeza no dispose, sem `WebApplicationFactory`.
 
 ### Decisão
 1. **O SQL Server da `BancosDeMigracaoFixture` é o do processo**, ou a instância de
-   `SECCO_TEST_SQLSERVER`. A fixture guarda uma subclasse mínima de `SeccoApiFactory<Program>`, cujo host
-   nunca é construído (audience fixo, `MigrateAsync` vazio), e pede a ela um database
-   `migracao_<guid>` por teste. O SDK acrescenta o sufixo da instância ao nome.
+   `SECCO_TEST_SQLSERVER`, pelo `SeccoTestSqlServer`. A fixture pede a ele um database
+   `migracao_<guid>` por teste, e o SDK acrescenta o sufixo da instância ao nome. O `StartAsync` só é
+   chamado quando um teste pede banco de SQL Server.
 2. **Os databases da fixture são derrubados no `DisposeAsync`**, pela limpeza do próprio SDK
    (best-effort, `SINGLE_USER WITH ROLLBACK IMMEDIATE` e `DROP`). O servidor não para: é do processo, ou
    externo.
 3. **O Postgres continua um container da coleção**, como antes.
-4. **A API pública foi pedida à plataforma** em
-   [secco-platform#56](https://github.com/rafsecco/secco-platform/issues/56): databases no servidor do
-   processo sem uma `WebApplicationFactory`. Quando ela existir, a subclasse sai.
 
 Medido na máquina de 12 núcleos, com a suíte completa (2.497 aprovados, 0 falhas): o Testcontainers
-cria um SQL Server (`2022-CU14-ubuntu-22.04`), o Postgres e o Ryuk; no pico são 3 containers, contra 4
-da ADR-0018. A suíte levou 127 s.
+cria um SQL Server (`2022-CU14-ubuntu-22.04`), o Postgres e o Ryuk. No pico são 3 containers, contra 4
+na ADR-0018. Com `SECCO_TEST_SQLSERVER`, nenhum SQL Server sobe, e nenhum database sobra na instância
+externa depois da suíte.
 
 ### Alternativas descartadas
 - **Repetir a imagem do SDK como literal na fixture:** tira o segundo download, mas não o segundo SQL
   Server em memória, e a tag se separa da do SDK no próximo bump.
+- **Uma subclasse de `SeccoApiFactory<Program>` cujo host nunca é construído:** era o caminho na 0.2.1,
+  só com API pública. Ficou de fora porque usa um tipo de API como porta para o servidor e depende de
+  o host só ser construído no primeiro `Services` ou `CreateClient`.
 - **Apontar o `SECCO_TEST_SQLSERVER` para o servidor do processo de dentro da suíte:** contorna a base
   da plataforma por fora, como a ADR-0017 já tinha recusado.
-- **Esperar a API pública:** o custo de disco no CI é de hoje, e a subclasse usa só API pública.
 
 ### Consequências
-- Uma rodada sobe um único SQL Server e baixa uma única imagem dele; o `Testcontainers.MsSql` sai das
-  referências diretas do projeto de testes (a versão fica pinada no `Directory.Packages.props`).
+- Uma rodada sobe um único SQL Server e baixa uma única imagem dele. O `Testcontainers.MsSql` sai das
+  referências diretas do projeto de testes; a versão fica pinada no `Directory.Packages.props`.
 - Os testes de migration rodam na mesma versão de SQL Server das factories, e passam a valer também
   contra a instância de `SECCO_TEST_SQLSERVER`.
-- A subclasse depende de o host só ser construído no primeiro `Services` ou `CreateClient`. Se o SDK
-  mudar isso, a fixture subiria um host da Intranet sem configuração de teste e quebraria na hora.
-- Os databases da coleção ficam no servidor dividido até o fim da coleção, e não do processo.
+- Os databases da coleção ficam no servidor dividido até a coleção terminar.
