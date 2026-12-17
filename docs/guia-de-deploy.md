@@ -84,15 +84,40 @@ publicar `ports:`; não publique, deixe só o proxy publicar 443).
 **Versão das imagens.** Use a versão de imagem da plataforma cuja linha na tabela de
 compatibilidade (no guia de implantação e no `CHANGELOG.md` do `secco-platform`) traz os clients que
 esta versão da Intranet usa. A Intranet usa `Secco.SecureGate.Client` 0.27.1,
-`Secco.LogStream.Client` 0.5.1 e `Secco.NotificationHub.Client` 0.6.0, a linha das **imagens 0.4.0**.
-Use as **imagens 0.4.0** ou mais novas. O contrato é o mesmo das 0.3.0, mas as imagens 0.1.0 a 0.3.0
-rodam sobre um runtime do .NET vulnerável à CVE-2026-136581 (negação de serviço), corrigido no 10.0.16
-das 0.4.0. Com as 0.2.0, além disso, o SecureGate não devolve os perfis efetivos do usuário: o "Acessar
-como" não tem o que pré-visualizar, e as permissões efetivas em `/acesso` ficam sem as do perfil "Todos
-os membros". Com as 0.1.0, nem a integração de notificação funciona: só a partir das 0.2.0 o
-NotificationHub lê tenants e permissões do SecureGate (ver o client de integração abaixo).
+`Secco.LogStream.Client` 0.5.1 e `Secco.NotificationHub.Client` 0.6.0, a linha das **imagens 0.5.0**.
+Use as **imagens 0.5.0** ou mais novas. O contrato é o mesmo das 0.3.0 e das 0.4.x, mas as imagens até a
+0.4.1 gravam **em claro**, no banco do tenant, o endereço do webhook de Teams e Slack, e as 0.1.0 a 0.3.0
+rodam sobre um runtime do .NET vulnerável à CVE-2026-136581 (negação de serviço). Com as 0.2.0, além
+disso, o SecureGate não devolve os perfis efetivos do usuário: o "Acessar como" não tem o que
+pré-visualizar, e as permissões efetivas em `/acesso` ficam sem as do perfil "Todos os membros". Com
+as 0.1.0, nem a integração de notificação funciona: só a partir das 0.2.0 o NotificationHub lê tenants e permissões do SecureGate (ver o client de integração abaixo).
 
-Até a Intranet 0.4.0, o client era o 0.26.0, e as imagens 0.2.0 bastavam. A 0.5.x pedia as 0.3.0.
+Até a Intranet 0.4.0, o client era o 0.26.0, e as imagens 0.2.0 bastavam. A 0.5.0 e a 0.5.1
+pediam as 0.3.0, e a 0.5.2, as 0.4.0.
+
+**As imagens 0.5.0 exigem uma chave nova no NotificationHub**, mesmo sem Teams nem Slack: sem ela, ele não
+sobe e o `migrate` dele não roda. A chave cifra o endereço dos webhooks no banco do tenant. Para atualizar
+uma plataforma que já roda:
+
+1. **Antes de trocar a imagem**, traga o `deploy/docker-compose.yml` novo da plataforma para a sua cópia,
+   mantendo os clients e o site da Intranet que você acrescentou. Depois gere a chave, só uma vez, no
+   `.env` da plataforma:
+
+   ```bash
+   cd <pasta deploy/ da plataforma>
+   echo "NOTIFICATIONHUB_CHANNELS_KEY=$(openssl rand -base64 32)" >> .env
+   ```
+
+   Ela entra no backup junto com a chave do catálogo. Perdê-la obriga a cadastrar os canais de novo.
+2. **Troque `SECCO_VERSION` para `0.5.0`** e siga a seção "Atualização e rollback" do guia de implantação
+   da plataforma. O `notificationhub-migrate` cifra os endereços já gravados.
+3. **Se você usa Teams ou Slack** (a Intranet publica neles os avisos urgentes), gere webhooks novos nas
+   duas ferramentas, cadastre-os no NotificationHub (`PUT /api/v1/channel-configurations/teams` ou
+   `/slack`, com a permissão `notification-channels:write`) e revogue os antigos. Os
+   backups anteriores continuam com os endereços antigos em claro, e quem os tem publica no canal.
+
+Voltar às 0.4.x depois disso interrompe a entrega em Teams e Slack até os canais serem cadastrados de
+novo, porque elas não leem o endereço cifrado. E-mail e notificações na intranet não são afetados.
 
 **1. Rode o `migrate` do SecureGate antes de subir.** Fora de Development, o SecureGate não migra o
 próprio banco nem roda o seed de referência no startup. Com migration pendente, **ele se recusa a
@@ -748,7 +773,8 @@ referenciam. `RESTORE VERIFYONLY` confirma o arquivo de backup, mas não substit
 - [ ] Bind mounts em `/var/lib/intranet/documentos` e `/var/lib/intranet/chaves`, com as pastas do
       host pertencendo ao uid `1654`: sem eles, recriar o container apaga os arquivos e desconecta
       todo mundo.
-- [ ] Plataforma implantada pelas imagens 0.4.0 ou mais novas, com os quatro serviços `healthy`.
+- [ ] Plataforma implantada pelas imagens 0.5.0 ou mais novas, com os quatro serviços `healthy`.
+- [ ] `NOTIFICATIONHUB_CHANNELS_KEY` no `.env` da plataforma e guardada fora do host.
 - [ ] Usando LogStream ou NotificationHub: client de integração criado no tenant da Intranet, com o
       perfil `intranet-integracao` e as seis permissões, configurado em `Secco__LogStream__*` e
       `Secco__NotificationHub__*`.
