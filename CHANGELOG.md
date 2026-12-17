@@ -5,14 +5,17 @@ Mudanças que exigem ajuste de quem já roda a Intranet. O formato segue
 
 ## [Não lançado]
 
-### Imagens 0.5.0 da plataforma: webhook de Teams e Slack cifrado
+### Imagens 0.5.1 da plataforma: webhook de Teams e Slack cifrado
 
 As imagens da plataforma até a 0.4.1 gravavam em claro, no banco do tenant, o endereço do webhook de
-Teams e Slack, por onde saem os avisos urgentes. As 0.5.0 corrigem, e o guia passa a pedi-las. A Intranet
-em si não muda: os clients são os mesmos, sem migration nem configuração nova nela.
+Teams e Slack, por onde saem os avisos urgentes. As imagens 0.5.0 corrigem. A
+Intranet em si não muda: os clients são os mesmos, sem migration nem configuração nova nela.
 
-**Na plataforma, antes de trocar as imagens:** definir `NOTIFICATIONHUB_CHANNELS_KEY` no `.env` dela
-(`openssl rand -base64 32`). Sem a chave, o NotificationHub não sobe, mesmo para quem não usa Teams nem
+O guia passa a pedir as imagens 0.5.1, que trazem também uma correção no envio de logs em lote do
+LogStream. Ela não afeta a Intranet, e quem já está nas imagens 0.5.0 só troca a tag.
+
+**Na plataforma, vindo da 0.4.1 ou anterior, antes de trocar as imagens:** definir
+`NOTIFICATIONHUB_CHANNELS_KEY` no `.env` dela (`openssl rand -base64 32`). Sem a chave, o NotificationHub não sobe, mesmo para quem não usa Teams nem
 Slack. **Depois:** rodar o `migrate` e trocar os webhooks cadastrados, porque os backups antigos continuam
 com os endereços em claro. O passo a passo está em "Versão das imagens", no
 [guia de deploy](docs/guia-de-deploy.md).
