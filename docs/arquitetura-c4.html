@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arquitetura C4 da Secco.Intranet</title>
+<meta name="claude:search" content="Diagramas de arquitetura da Secco.Intranet no modelo C4: contexto, containers, componentes em três vistas e código de quatro trechos centrais. A pessoa clica numa caixa para descer de nível e passa o mouse para destacar as relações. Página branca com caixas azuis e tabelas que ligam cada componente ao código. Também: C4 model, system context, container diagram, component diagram, code diagram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#12161c);--ink:light-dark(#10202f,#e6ebf0);--mute:light-dark(#4d5b69,#a3b0bd);--line:light-dark(#cfd8e0,#333e4a);
+--edge:light-dark(#4a5866,#a9b6c3);--hot:light-dark(#c2260c,#ff8a70);--link:light-dark(#0f5aa6,#7db8f2);
+--person:#08427b;--system:#0f5aa6;--box:#2a75bb;--comp:light-dark(#9cc8f3,#85bbf0);--ext:#66717d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:68px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header,nav,section,footer{padding-inline:max(16px,calc((100vw - 1400px)/2),3vw)}
+header{background:var(--person);color:#fff;padding-block:clamp(24px,3vw,40px)}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+header p{margin:0;max-width:68ch;font-size:17px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:13px 12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{color:var(--link);text-decoration:underline}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+section{padding-block:clamp(28px,3.5vw,52px)}
+section+section{border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 10px}
+h3{font-size:18px;margin:28px 0 6px}
+section>p{max-width:70ch;margin:0 0 10px}
+figure{margin:20px 0 0}
+figcaption{color:var(--mute);font-size:15px;max-width:80ch;margin-top:10px}
+.scroll{overflow-x:auto}
+svg{display:block;margin-inline:auto;font-family:inherit}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 0;padding:0;list-style:none;font-size:14px}
+.key li{display:flex;align-items:center;gap:8px}
+.key i{width:26px;height:16px;border-radius:3px;flex:none}
+.key svg{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td:first-child{font-weight:600;width:22%}td:last-child{width:34%}
+code{font:13px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:break-word;display:block}
+footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--mute);font-size:15px}
+footer p{max-width:75ch;margin:0}
+ol{max-width:80ch;margin:8px 0 0;padding-inline-start:24px}ol li+li{margin-top:6px}
+.files code{margin-top:2px}
+/* diagramas */
+.n.code .s{fill:var(--bg);stroke:var(--box);stroke-width:1.5}.n.code .hd{fill:var(--comp);stroke:var(--box);stroke-width:1.5}
+.n.code text{fill:#06233f}.n.code .nm{font-size:15.5px}.n.code .mb{fill:var(--ink);font:12.5px ui-monospace,Consolas,monospace;white-space:pre}
+.e.impl path{stroke-dasharray:4 4}.tri{fill:var(--bg);stroke:var(--edge);stroke-width:1.3}
+.n text{fill:#fff}.n .nm{font-weight:700;font-size:17px}.n .tc{font-size:13px;opacity:.92}.n .ds{font-size:14px}
+.n .go{font-size:13px;font-weight:600;text-decoration:underline}
+.n.component text{fill:#06233f}
+.n.person .s{fill:var(--person)}.n.system .s{fill:var(--system)}.n.container .s,.n.db .s{fill:var(--box)}
+.n.component .s{fill:var(--comp)}.n.external .s{fill:var(--ext)}
+.n .lid{fill:none;stroke:#fff;stroke-opacity:.65}
+a.n:hover .s{filter:brightness(1.12)}
+.b rect{fill:none;stroke:var(--mute);stroke-dasharray:8 6;stroke-width:1.5}
+.b text{fill:var(--ink);font-size:15px;font-weight:700}.b .tc{font-weight:400;fill:var(--mute);font-size:13px}
+.e path{fill:none;stroke:var(--edge);stroke-width:1.7}.e.async path{stroke-dasharray:7 5}
+.e text{fill:var(--ink);font-size:13.5px;paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+.e .tc{fill:var(--mute);font-size:12.5px}
+.hl .e{opacity:.16}.hl .e.on{opacity:1}.hl .e.on path{stroke:var(--hot);stroke-width:2.6}
+.ah{fill:var(--edge)}
+@media(max-width:700px){table{font-size:14px}thead{display:none}tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}td,td:first-child,td:last-child{display:block;width:auto;border:0;padding:2px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Arquitetura da Secco.Intranet</h1>
+<p>Uma aplicação só, que serve as páginas e roda os casos de uso no mesmo processo. Cada empresa tem o próprio banco, e login, avisos e trilha ficam com a Secco Platform. Os diagramas seguem o modelo C4, do contexto ao código.</p>
+</header>
+<nav aria-label="Níveis">
+<a href="#contexto">1. Contexto</a><a href="#containers">2. Containers</a><a href="#requisicao">3. Requisição</a><a href="#modulos">3. Módulos</a><a href="#integracoes">3. Integrações</a><a href="#arquivos">4. Arquivos cifrados</a><a href="#acessar-como">4. Acessar como</a><a href="#votacao">4. Votação</a><a href="#salas">4. Salas e agenda</a>
+</nav>
+
+<section id="contexto">
+<h2>Nível 1: contexto</h2>
+<p>Quem usa a intranet e com que sistemas ela conversa. Cada empresa baixa e opera a própria instalação.</p>
+<ul class="key" aria-label="Legenda">
+<li><i style="background:var(--person)"></i>Pessoa</li><li><i style="background:var(--system)"></i>Sistema</li><li><i style="background:var(--box)"></i>Container</li><li><i style="background:var(--comp)"></i>Componente</li><li><i style="background:var(--ext)"></i>Sistema externo</li>
+<li><svg width="40" height="10" aria-hidden="true"><path d="M0 5H40" stroke="var(--edge)" stroke-width="2"/></svg>Chamada direta</li>
+<li><svg width="40" height="10" aria-hidden="true"><path d="M0 5H40" stroke="var(--edge)" stroke-width="2" stroke-dasharray="7 5"/></svg>Assíncrona</li>
+</ul>
+<figure><div class="scroll" data-d="ctx"></div>
+<figcaption>A seta aponta de quem inicia para quem recebe. Caixas com link descem um nível; passar o mouse numa caixa destaca as relações dela. O botão de chat do Diretório só abre um link do Teams no navegador da pessoa: a intranet não chama o Teams.</figcaption></figure>
+</section>
+
+<section id="containers">
+<h2>Nível 2: containers</h2>
+<p>O que roda e onde o dado fica. O SecureGate é obrigatório fora de desenvolvimento; LogStream, NotificationHub e Microsoft Graph são opcionais, e cada um liga por configuração.</p>
+<figure><div class="scroll" data-d="cont"></div>
+<figcaption>Fora do desenho: um proxy termina o TLS na frente da aplicação, e a instalação de referência usa o mesmo Caddy da plataforma. As chamadas aos serviços da plataforma usam os clients gerados do contrato de cada um.</figcaption></figure>
+<h3>Onde está no código</h3><div data-t="cont"></div>
+</section>
+
+<section id="requisicao">
+<h2>Nível 3: caminho de uma requisição</h2>
+<p>A aplicação web vista por camadas. A ordem da primeira linha importa: a autorização só decide depois de o tenant estar resolvido e de o “Acessar como” ter trocado os perfis.</p>
+<figure><div class="scroll" data-d="req"></div>
+<figcaption>Não há API HTTP no meio: os controllers chamam os casos de uso direto, em processo. A permissão mostra ou esconde o item no menu e também é conferida de novo na página.</figcaption></figure>
+<h3>Onde está no código</h3><div data-t="req"></div>
+</section>
+
+<section id="modulos">
+<h2>Nível 3: módulos de negócio</h2>
+<p>Os mesmos casos de uso, agora por assunto. No centro estão os quatro serviços de apoio que os módulos dividem; nenhum módulo fala com sistema externo por conta própria.</p>
+<figure><div class="scroll" data-d="mod"></div>
+<figcaption>Fora do desenho, porque vale para todos: cada módulo tem repositório próprio no banco do tenant e registra as ações na trilha. O Inventário só precisa disso e da lista de pessoas, para escolher o responsável na tela.</figcaption></figure>
+<h3>Onde está no código</h3><div data-t="mod"></div>
+</section>
+
+<section id="integracoes">
+<h2>Nível 3: integrações e segundo plano</h2>
+<p>Quem põe os casos de uso para rodar e por onde eles saem do processo. Cada saída é uma interface da Application com mais de um adaptador, escolhido pela configuração.</p>
+<figure><div class="scroll" data-d="int"></div>
+<figcaption>Sem a configuração do serviço, entra um adaptador que não faz nada, devolve vazio ou responde que a gestão de acesso está indisponível. Assim a intranet roda sem LogStream, NotificationHub ou agenda.</figcaption></figure>
+<h3>Onde está no código</h3><div data-t="int"></div>
+</section>
+
+<section id="arquivos">
+<h2>Nível 4: arquivos cifrados</h2>
+<p>Documentos, fotos, imagens do mural e anexos passam todos por aqui. Cada arquivo tem uma chave própria, e a chave mestra protege essa chave, não o arquivo.</p>
+<ul class="key" aria-label="Legenda do nível 4">
+<li><svg width="40" height="12" aria-hidden="true"><path d="M0 6H28" stroke="var(--edge)" stroke-width="2"/><path d="M28 1L39 6L28 11z" fill="var(--edge)" stroke="var(--edge)"/></svg>Chama ou usa</li>
+<li><svg width="40" height="12" aria-hidden="true"><path d="M0 6H28" stroke="var(--edge)" stroke-width="2" stroke-dasharray="4 4"/><path d="M28 1L39 6L28 11z" fill="var(--bg)" stroke="var(--edge)"/></svg>Implementa a interface</li>
+</ul>
+<figure><div class="scroll" data-d="arq"></div>
+<figcaption>As caixas listam só os membros que contam para o desenho. O conteúdo é cifrado e decifrado em blocos, então um arquivo grande nunca fica inteiro na memória.</figcaption></figure>
+<h3>Como funciona</h3>
+<ol>
+<li><b>Publicar.</b> O arquivo vai para o disco antes de a linha ir para o banco. Se o banco falhar depois, sobra um arquivo cifrado que nada referencia, e nenhum documento aponta para o vazio.</li>
+<li><b>Baixar.</b> Documento inexistente, arquivado ou sem permissão devolve a mesma resposta. Quando pode, o handler devolve uma função que escreve o conteúdo direto na resposta HTTP.</li>
+<li><b>Caminho.</b> Começa pelo tenant da requisição e usa um nome sorteado. A pasta só pode ser uma das declaradas no código, e o resultado é conferido contra a raiz.</li>
+<li><b>Trocar a chave mestra.</b> A tarefa <b>migrate</b> refaz a proteção da chave de cada arquivo sem tocar no disco. Só grava se a linha ainda tiver o valor lido, para conviver com a aplicação no ar.</li>
+<li><b>Chave errada aparece cedo.</b> Sem chave mestra válida, a aplicação não sobe. Se o <b>migrate</b> achar chaves que nenhuma chave configurada abre, conta o tenant como falha.</li>
+</ol>
+<h3>Arquivos, a partir de src/</h3><div class="files" data-f="arq"></div>
+</section>
+
+<section id="acessar-como">
+<h2>Nível 4: Acessar como</h2>
+<p>O admin vê a intranet com os perfis de outra pessoa, sem virar essa pessoa. A identidade do admin não muda; o que muda, por requisição, são os perfis.</p>
+<figure><div class="scroll" data-d="ver"></div>
+<figcaption>O estado fica no banco do tenant, não no cookie. Quando o middleware encontra um modo vencido, ele mesmo chama o encerramento antes de seguir com os perfis reais.</figcaption></figure>
+<h3>Como funciona</h3>
+<ol>
+<li><b>Iniciar.</b> Lê no SecureGate os perfis efetivos da pessoa, inclusive os herdados. Grava na trilha antes de ligar o modo: sem registro aceito, ele não começa.</li>
+<li><b>A cada requisição.</b> O middleware roda depois do tenant e antes da autorização. Por isso menu, páginas e permissões já enxergam os perfis da outra pessoa, sem código próprio em cada tela.</li>
+<li><b>Só leitura.</b> O filtro é o primeiro a rodar e recusa toda escrita, o download de documentos e anexos e as exportações. Escrita fora do MVC recebe 403 no próprio middleware.</li>
+<li><b>Sair.</b> A rota de saída roda com os perfis reais; sem isso, o admin ficaria preso no modo.</li>
+<li><b>Fim na trilha.</b> O registro diz se a pessoa saiu ou se os 30 minutos venceram. Aqui a trilha é a comum, então uma falha nela não impede a saída.</li>
+</ol>
+<h3>Arquivos, a partir de src/</h3><div class="files" data-f="ver"></div>
+</section>
+
+<section id="votacao">
+<h2>Nível 4: votação do mural</h2>
+<p>Um voto por pessoa, com contagem certa mesmo com muita gente votando junto. Na votação secreta, o banco não guarda quem escolheu o quê.</p>
+<figure><div class="scroll" data-d="vot"></div>
+<figcaption>O handler também confere, pelo repositório de publicações, se o aviso está no ar e se a pessoa faz parte do público.</figcaption></figure>
+<h3>Como funciona</h3>
+<ol>
+<li><b>Trava.</b> O repositório abre uma transação e trava a linha da votação. Votos na mesma votação entram em fila; votações diferentes não se esperam.</li>
+<li><b>Regra no domínio.</b> O método <b>Votar</b> confere prazo, opções e voto repetido antes de mudar qualquer coisa. Recusa não deixa contagem pela metade.</li>
+<li><b>Segunda barreira.</b> Um índice único em votação e pessoa impede o segundo voto mesmo que a trava falhe.</li>
+<li><b>Secreta.</b> Grava que a pessoa participou e soma um na opção, sem ligar uma coisa à outra. Por isso o voto secreto não pode ser trocado.</li>
+<li><b>Aberta.</b> Guarda o voto com o nome. Trocar tira um das opções antigas e soma um nas novas.</li>
+<li><b>Trilha.</b> Registra que houve voto e em que votação, nunca a opção escolhida.</li>
+</ol>
+<h3>Arquivos, a partir de src/</h3><div class="files" data-f="vot"></div>
+</section>
+
+<section id="salas">
+<h2>Nível 4: salas e espelhamento na agenda</h2>
+<p>A intranet é a dona da reserva; a agenda do Microsoft 365 recebe uma cópia depois. Quem reserva não espera pela Microsoft.</p>
+<figure><div class="scroll" data-d="sal"></div>
+<figcaption>O banco é a fila: a reserva guarda o próprio estado de espelhamento, e a exclusão vira uma linha de pendência. Reiniciar a aplicação não perde nada.</figcaption></figure>
+<h3>Como funciona</h3>
+<ol>
+<li><b>Reservar.</b> Trava a linha da sala, procura reserva sobreposta e grava. Dois pedidos para o mesmo horário entram em fila, e o segundo recebe o conflito.</li>
+<li><b>Cancelar.</b> Apaga a reserva e, se ela já tinha evento na agenda, cria a pendência de exclusão na mesma gravação.</li>
+<li><b>Enviar.</b> A cada 30 segundos o worker percorre os tenants e trata até 20 reservas e 20 exclusões em cada um.</li>
+<li><b>Sem evento duplicado.</b> A criação leva o id da reserva como chave, então repetir o envio depois de uma queda não cria outro evento.</li>
+<li><b>Falha passageira.</b> Tenta de novo após 1, 2, 4, 8, 16, 32 e 60 minutos. Na oitava falha, ou numa definitiva, para e mostra o motivo; alguém pode mandar tentar de novo.</li>
+<li><b>Mudança no meio.</b> Se a reserva mudar durante o envio, a versão acusa o conflito. O handler recarrega e tenta gravar de novo, até cinco vezes.</li>
+</ol>
+<h3>Arquivos, a partir de src/</h3><div class="files" data-f="sal"></div>
+</section>
+
+<footer><p>Levantado do código em 17/12/2026, no commit 14de026. O nível 4 cobre os quatro trechos mais delicados, não o código inteiro. As decisões por trás de cada desenho estão em docs/adr/secco-intranet-adrs.md.</p></footer>
+<script>
+{
+// n: id, tipo, x, y, w, h, nome, tecnologia, descrição, {go: link, gl: texto do link, more: detalhe da tabela, src: caminhos a partir de src/}
+// e: de, para, caminho "x,y x,y", rótulo, tecnologia, [x do rótulo, y, alinhamento, largura], assíncrona
+const D={
+ctx:{W:1240,H:720,t:'Contexto do sistema: pessoas e sistemas em volta da Secco.Intranet',b:[],n:[
+['cl','person',60,60,300,120,'Colaborador','Pessoa','Lê o mural, baixa documentos, vota, reserva sala e acha colegas'],
+['rs','person',470,60,300,120,'Responsável por setor','Pessoa','Publica avisos e documentos e cuida dos processos do setor'],
+['ad','person',880,60,300,120,'Admin da intranet','Pessoa','Cadastra setores, bibliotecas e menu e dá acesso às pessoas'],
+['it','system',400,310,440,150,'Secco.Intranet','Sistema de software','Mural, documentos, diretório, salas, processos e vencimentos da empresa',{go:'#containers',gl:'Ver os containers'}],
+['sp','external',60,590,340,110,'Secco Platform','Sistema de software','Login, perfis, logs, trilha e entrega de avisos'],
+['ms','external',840,590,340,110,'Microsoft 365','Sistema de software','Agenda das salas de reunião']],e:[
+['cl','it','310,180 310,385 400,385','Usa no dia a dia','HTTPS',[310,262,'middle',120]],
+['rs','it','620,180 620,310','Publica e organiza','HTTPS',[620,246,'middle',170]],
+['ad','it','1030,180 1030,385 840,385','Administra','HTTPS',[1030,262,'middle',150]],
+['cl','sp','205,180 205,590','Faz login','OIDC',[205,420,'middle',80]],
+['sp','cl','100,590 100,180','Entrega avisos','E-mail',[100,420,'middle',80],1],
+['it','sp','500,460 500,530 320,530 320,590','Autentica pessoas, gere acesso, grava logs e trilha, envia avisos','OIDC, JSON/HTTPS',[410,516,'middle',250]],
+['it','ms','740,460 740,530 1010,530 1010,590','Espelha as reservas','Microsoft Graph, opcional',[875,522,'middle',240],1]]},
+
+cont:{W:1425,H:960,t:'Containers da Secco.Intranet',b:[[20,270,900,610,'Secco.Intranet','Sistema de software']],n:[
+['cl','person',40,70,230,100,'Colaborador','Pessoa',''],
+['rs','person',355,70,230,100,'Responsável por setor','Pessoa',''],
+['ad','person',655,70,230,100,'Admin da intranet','Pessoa',''],
+['web','container',300,330,340,150,'Aplicação web','ASP.NET Core MVC, .NET 10','Páginas, casos de uso e tarefas em segundo plano no mesmo processo',{go:'#requisicao',gl:'Ver os componentes',more:'Monolito: não existe API HTTP separada. Atende vários tenants, cada requisição no banco do seu. Fora de desenvolvimento, recusa subir sem SecureGate ou sem a chave mestra dos arquivos.',src:['Secco.Intranet.Web','Secco.Intranet.Application','Secco.Intranet.Domain','Secco.Intranet.Infrastructure']}],
+['mig','container',660,505,230,120,'Tarefa migrate','Mesma imagem, roda e sai','Prepara bancos, chaves e permissões',{more:'O deploy a executa antes de subir a versão nova. Em desenvolvimento, o mesmo código roda ao iniciar. Tenant cadastrado depois do deploy é migrado no primeiro uso.',src:['Secco.Intranet.Infrastructure/IntranetTenantMigrator.cs','Secco.Intranet.Infrastructure/Armazenamento/ReembrulhoDeChavesDeArquivo.cs','Secco.Intranet.Migrations.SqlServer','Secco.Intranet.Migrations.Postgres']}],
+['dk','db',40,700,230,145,'Chaves da sessão','Pasta, DataProtection','Protegem o cookie de login',{more:'Sem a pasta em volume, recriar o container desconecta todo mundo.',src:['Secco.Intranet.Web/Hosting/IntranetDadosExtensions.cs']}],
+['df','db',355,700,230,145,'Arquivos cifrados','Pasta, AES-256-GCM','Documentos, fotos, imagens e anexos',{go:'#arquivos',gl:'Ver o código',more:'Uma chave por arquivo, guardada no banco e protegida pela chave mestra. O disco sozinho não abre nada.',src:['Secco.Intranet.Infrastructure/Armazenamento']}],
+['db','db',660,700,230,145,'Bancos da intranet','SQL Server ou PostgreSQL','Um por tenant',{more:'As connection strings vêm da configuração. Um conjunto de migrations por engine, sempre gerado em par.',src:['Secco.Intranet.Infrastructure/Contexts','Secco.Intranet.Infrastructure/Mappings']}],
+['sg','external',1120,790,250,130,'SecureGate','Secco Platform','Login, perfis, permissões e pessoas'],
+['ls','external',1120,630,250,110,'LogStream','Secco Platform, opcional','Logs e trilha'],
+['nh','external',1120,460,250,110,'NotificationHub','Secco Platform, opcional','Sino, e-mail, Teams e Slack'],
+['gr','external',1120,290,250,110,'Microsoft Graph','Microsoft 365, opcional','Agenda das salas']],e:[
+['cl','web','155,170 155,405 300,405','Usa','HTTPS',[155,236,'middle',90]],
+['rs','web','470,170 470,330','Usa','HTTPS',[470,236,'middle',90]],
+['ad','web','770,170 770,250 600,250 600,330','Usa','HTTPS',[770,220,'middle',90]],
+['cl','sg','245,71 245,14 1395,14 1395,855 1370,855','Faz login','OIDC',[820,42,'middle',160]],
+['web','gr','640,345 1120,345','Espelha reservas','JSON/HTTPS',[1020,322,'middle',150],1],
+['web','nh','640,418 1000,418 1000,515 1120,515','Envia avisos, lê o sino','JSON/HTTPS',[1062,478,'middle',90]],
+['web','ls','640,440 975,440 975,685 1120,685','Grava logs e trilha','JSON/HTTPS',[1050,642,'middle',110]],
+['web','sg','640,462 950,462 950,835 1120,835','Login, sessão, permissões e gestão de acesso','OIDC, JSON/HTTPS',[1036,794,'middle',150]],
+['web','dk','330,480 330,640 155,640 155,700','Lê e grava','',[240,633,'middle',90]],
+['web','df','470,480 470,700','Cifra e decifra','Streaming',[470,590,'middle',110]],
+['web','db','610,480 610,662 690,662 690,700','Lê e grava','EF Core',[610,572,'middle',80]],
+['mig','db','790,625 790,700','Migra','',[800,667,'start',80]],
+['mig','sg','890,565 905,565 905,890 1120,890','Publica as permissões','JSON/HTTPS',[1022,920,'middle',170]]]},
+
+req:{W:1425,H:1275,t:'Componentes da aplicação web no caminho de uma requisição',b:[[15,225,1380,885,'Aplicação web','Container: ASP.NET Core MVC']],n:[
+['pe','person',40,55,260,100,'Pessoas da empresa','Pessoa',''],
+['sg','external',400,55,620,100,'SecureGate','Secco Platform',''],
+['en','component',40,290,260,130,'Entrada','Secco.SDK.AspNetCore','Proxy reverso, cabeçalhos de segurança e correlação',{more:'Primeiro do pipeline: corrige esquema e IP antes de qualquer decisão por eles. A CSP não aceita script nem estilo inline.',src:['Secco.Intranet.Web/Program.cs','Secco.Intranet.Web/Hosting/IntranetSecurityHeadersExtensions.cs']}],
+['lo','component',400,290,260,130,'Login e sessão','OpenID Connect, cookie','Authorization code com PKCE e cookie de sessão',{more:'A cada requisição confere a versão da sessão, então desativar a pessoa no SecureGate derruba o cookie. Não guarda o token: a intranet não chama nada em nome da pessoa.',src:['Secco.Intranet.Web/Authentication/IntranetAuthenticationExtensions.cs','Secco.Intranet.Web/Authentication/ValidacaoSecureGateHostedService.cs','Secco.Intranet.Web/Controllers/ContaController.cs']}],
+['tn','component',760,290,260,130,'Tenant','Secco.SDK.AspNetCore','Descobre a empresa pela sessão e escolhe o banco',{more:'O tenant vem do login. Um middleware só de desenvolvimento preenche o tenant quando não há SecureGate.',src:['Secco.Intranet.Web/Program.cs','Secco.Intranet.Web/Tenancy/DevelopmentTenantMiddleware.cs']}],
+['pv','component',1120,290,260,130,'Acessar como','Middleware','Troca os perfis do admin pelos da pessoa escolhida',{go:'#acessar-como',gl:'Ver o código',more:'Só para o perfil intranet-admin, só leitura e por 30 minutos. Uma faixa fica visível enquanto o modo está ligado.',src:['Secco.Intranet.Web/PreVisualizacao','Secco.Intranet.Web/ViewComponents/PreVisualizacaoViewComponent.cs']}],
+['az','component',1120,520,260,130,'Autorização','Filtros, IAuthorizationService','Confere perfil e permissão por setor e biblioteca',{more:'Permissões seguem setor-{slug}:read e :write, biblioteca-{slug}:read e :write, mais diretório e inventário. O perfil intranet-admin passa em tudo. Permissão indisponível significa acesso negado.',src:['Secco.Intranet.Web/Authentication','Secco.Intranet.Web/Navigation/PermissoesDeSetor.cs','Secco.Intranet.Web/Navigation/PermissoesDeBiblioteca.cs','Secco.Intranet.Web/Navigation/AcessoAoRecursoDoSetor.cs','Secco.Intranet.Application/Acesso/IntranetPermissoes.cs']}],
+['co','component',760,520,260,130,'Controllers','ASP.NET Core MVC','Recebem o pedido e escolhem a página',{more:'A página do setor mora na raiz, em /{slug}. Os slugs reservados saem das próprias rotas registradas, inclusive as de projetos externos.',src:['Secco.Intranet.Web/Controllers','Secco.Intranet.Web/Navigation/SlugsReservadosDasRotas.cs']}],
+['te','component',400,520,260,130,'Temas e páginas','Razor Class Library','Layout e peças visuais do tema ativo',{more:'As views do tema têm precedência sobre as do core. Vertical e Horizontal acompanham o produto; um tema novo entra só pelo nome do projeto. Tema inexistente impede a subida.',src:['Secco.Intranet.Web/Views','Secco.Intranet.Web.Theming','Secco.Intranet.Themes.Vertical','Secco.Intranet.Themes.Horizontal']}],
+['na','component',40,520,260,130,'Menu','ViewComponent','Mostra só o que a pessoa pode abrir',{more:'Junta os itens fixos, a árvore de cada setor, as bibliotecas, os links do admin e os itens de extensões, na ordem que o admin definiu.',src:['Secco.Intranet.Web/ViewComponents/NavigationViewComponent.cs','Secco.Intranet.Web/Navigation/IntranetNavigation.cs','Secco.Intranet.Web/Navigation/VisibilidadeDosSetoresNoMenu.cs']}],
+['ex','component',40,750,260,130,'Extensões','Razor Class Library','Páginas da própria empresa, sem editar o core',{more:'O projeto externo referencia só o Extensibility. Ganha item no menu e exportação para Excel e PDF, com trilha obrigatória e limite por pessoa.',src:['Secco.Intranet.Web.Extensibility','Secco.Intranet.Web/Navigation/CatalogoDeItensDoMenuPrincipal.cs','Secco.Intranet.Web/Exportacao']}],
+['uc','component',400,750,620,130,'Casos de uso','Handlers e domínio','Regras de negócio, sem saber de HTTP nem de banco',{go:'#modulos',gl:'Ver os módulos',more:'Um handler por ação. Erro de negócio volta como valor, sem exceção. Tudo o que está fora aparece como interface.',src:['Secco.Intranet.Application','Secco.Intranet.Domain']}],
+['re','component',1120,750,260,130,'Persistência','EF Core','Repositórios sobre o banco do tenant',{more:'A connection string é resolvida a cada requisição pelo tenant. O primeiro acesso de um tenant novo aplica as migrations.',src:['Secco.Intranet.Infrastructure/Repositories','Secco.Intranet.Infrastructure/Contexts/IntranetDbContext.cs','Secco.Intranet.Infrastructure/Persistencia/TravaDeLinha.cs']}],
+['ig','component',400,965,620,105,'Adaptadores de integração','Secco.Intranet.Infrastructure','Arquivos, avisos, trilha, acesso e agenda',{go:'#integracoes',gl:'Ver as integrações'}],
+['db','db',1120,1155,260,105,'Banco do tenant','SQL Server ou PostgreSQL','']],e:[
+['pe','en','170,155 170,290','Abre uma página','HTTPS',[170,194,'middle',130]],
+['en','lo','300,355 400,355','Segue','',[350,347,'middle',70]],
+['lo','tn','660,355 760,355','Segue','',[710,347,'middle',70]],
+['tn','pv','1020,355 1120,355','Segue','',[1070,347,'middle',70]],
+['lo','sg','530,290 530,155','Login e versão da sessão','OIDC, JSON',[530,194,'middle',180]],
+['az','sg','1380,585 1410,585 1410,105 1020,105','Permissões de cada perfil','JSON/HTTPS',[1215,97,'middle',200]],
+['pv','az','1250,420 1250,520','Perfis que valem','',[1250,474,'middle',130]],
+['az','co','1120,585 1020,585','Libera','',[1070,577,'middle',70]],
+['co','te','760,585 660,585','Renderiza','',[710,577,'middle',80]],
+['te','na','400,585 300,585','Monta','',[350,577,'middle',70]],
+['na','ex','170,650 170,750','Pergunta quem vê o item','',[170,696,'middle',120]],
+['na','uc','265,650 265,700 450,700 450,750','Lê setores e itens','',[368,693,'middle',140]],
+['co','uc','890,650 890,750','Chama','Em processo',[890,700,'middle',100]],
+['ex','uc','300,815 400,815','Registra exportação','',[350,797,'middle',85]],
+['uc','re','1020,815 1120,815','Interfaces','',[1070,807,'middle',80]],
+['uc','ig','710,880 710,965','Interfaces','',[710,926,'middle',100]],
+['re','db','1250,880 1250,1155','Lê e grava','EF Core',[1250,1010,'middle',110]]]},
+
+mod:{W:1480,H:860,t:'Módulos de negócio da intranet e os serviços que dividem',b:[],n:[
+['do','component',40,60,250,150,'Documentos e bibliotecas','Casos de uso','Arquivos do setor ou de uma biblioteca, com grupos e edição',{more:'O dono do documento é um setor ou uma biblioteca, nunca os dois. Inexistente, arquivado e sem permissão dão a mesma resposta, para não revelar que o documento existe. Criar uma biblioteca grava as permissões dela no SecureGate.',src:['Secco.Intranet.Application/Documentos','Secco.Intranet.Application/Bibliotecas']}],
+['pu','component',330,60,250,150,'Mural e votações','Casos de uso','Avisos com público, prioridade e enquete',{go:'#votacao',gl:'Ver o código da votação',more:'A prioridade escolhe o canal: normal vai para o sino, importante soma e-mail, urgente soma Teams e Slack. O texto é Markdown, com imagens cifradas como qualquer arquivo.',src:['Secco.Intranet.Application/Publicacoes','Secco.Intranet.Application/Votacoes']}],
+['di','component',700,60,250,150,'Diretório','Casos de uso','Pessoas, contato, foto e organograma',{more:'A lista de pessoas vem do SecureGate, com cache de 60 segundos; ramal, foto e dados funcionais ficam no banco da intranet. Aceita importação por planilha.',src:['Secco.Intranet.Application/Diretorio']}],
+['sa','component',1120,60,250,150,'Salas','Casos de uso','Reserva sem sobreposição, com convidados',{go:'#salas',gl:'Ver o código',more:'A reserva vale assim que é gravada na intranet. O envio para a agenda é posterior, e falhar nele não desfaz a reserva.',src:['Secco.Intranet.Application/Salas']}],
+['ar','component',150,370,250,120,'Arquivos cifrados','IArquivoStore','Grava e lê em streaming',{go:'#arquivos',gl:'Ver o código'}],
+['av','component',520,370,230,120,'Avisos','INotificadorDeMensagens','Sino, e-mail, Teams e Slack'],
+['ps','component',850,370,310,120,'Pessoas e perfis','Cinco interfaces','Lista pessoas e gere acesso'],
+['ag','component',1250,370,200,120,'Agenda','IAgendaExterna','Cria, muda e apaga eventos'],
+['iv','component',20,650,240,150,'Inventário','Casos de uso','Equipamentos e situação de cada um',{more:'Não pertence a setor. Tem perfil próprio, inventario-admin, e permissão de consulta.',src:['Secco.Intranet.Application/Inventario']}],
+['pr','component',300,650,250,150,'Processos','Casos de uso','Modelos com etapas e casos em andamento',{more:'Cada etapa é de um setor e tem prazo. Abrir um caso copia o modelo, então mudar o modelo não altera casos abertos. Avisa quem pode escrever no setor da etapa.',src:['Secco.Intranet.Application/Processos']}],
+['ve','component',620,650,250,150,'Vencimentos','Casos de uso','Contratos e prazos, com aviso antecipado',{more:'O aviso sai para o responsável em dias definidos antes do prazo. O que já foi avisado fica gravado, para não repetir.',src:['Secco.Intranet.Application/Vencimentos']}],
+['ac','component',910,650,250,150,'Acesso','Casos de uso','Pessoas, perfis e permissões',{more:'É uma tela sobre o SecureGate: nada de usuário ou perfil fica no banco da intranet. Exclusivo do perfil intranet-admin.',src:['Secco.Intranet.Application/Acesso']}],
+['se','component',1200,650,250,150,'Setores e menu','Casos de uso','Setor, recursos ligados e links',{more:'Criar um setor cria dois perfis no SecureGate, {slug}-admin e {slug}-user. Um recurso está ligado no setor quando existe o item dele na árvore de menu.',src:['Secco.Intranet.Application/Setores','Secco.Intranet.Application/Menu','Secco.Intranet.Application/Links']}]],e:[
+['do','ar','200,210 200,370','Guarda o documento','',[200,268,'middle',90]],
+['do','ps','165,60 165,18 1060,18 1060,370','Dá permissão na biblioteca nova','',[310,36,'middle',240]],
+['pu','ar','365,210 365,370','Imagens','',[357,318,'end',70]],
+['pu','av','550,210 550,370','Avisa o público','',[550,300,'middle',90]],
+['pu','ps','455,60 455,42 1035,42 1035,370','Busca os destinatários','',[640,36,'middle',160]],
+['di','ps','925,210 925,370','Lista pessoas','',[925,290,'middle',70]],
+['di','ar','730,210 730,275 385,275 385,370','Foto','',[655,269,'middle',60]],
+['sa','ps','1140,210 1140,370','Convidados','',[1150,300,'start',90]],
+['sa','ag','1310,210 1310,370','Espelha a reserva','',[1310,290,'middle',90],1],
+['pr','ar','350,650 350,490','Anexos','',[350,590,'middle',70]],
+['pr','av','535,650 535,490','Etapa aberta, atrasada ou fim','',[535,618,'middle',110]],
+['pr','ps','425,800 425,825 890,825 890,490','Quem escreve no setor','',[655,845,'middle',160]],
+['ve','av','680,650 680,490','Prazo perto','',[680,590,'middle',80]],
+['ve','ps','862,650 862,490','Responsável','',[853,618,'end',90]],
+['ac','ps','1035,650 1035,490','Gere','',[1035,580,'middle',60]],
+['se','ps','1310,650 1310,560 1130,560 1130,490','Cria os perfis do setor','',[1225,552,'middle',170]]]},
+
+int:{W:1480,H:930,t:'Integrações e tarefas em segundo plano',b:[[15,25,1450,690,'Aplicação web','Container',175]],n:[
+['co','component',40,60,250,130,'Controllers','ASP.NET Core MVC','Ação de uma pessoa na tela'],
+['wv','component',423,60,250,130,'Aviso de vencimento','BackgroundService','Procura prazos próximos, de hora em hora',{more:'Só existe com NotificationHub configurado. O intervalo padrão é de 60 minutos.',src:['Secco.Intranet.Infrastructure/Vencimentos/VencimentosWorker.cs']}],
+['wp','component',807,60,250,130,'Prazo de processo','BackgroundService','Marca e avisa etapas atrasadas, de hora em hora',{more:'O intervalo padrão é de 60 minutos.',src:['Secco.Intranet.Infrastructure/Processos/PrazosDeProcessoWorker.cs']}],
+['we','component',1190,60,250,130,'Espelhamento de reservas','BackgroundService','Envia pendências à agenda a cada 30 segundos',{go:'#salas',gl:'Ver o código',more:'Só existe com provedor de agenda configurado. Como os outros dois, percorre os tenants num escopo próprio, e a falha de um não para os demais.',src:['Secco.Intranet.Infrastructure/Salas/EspelhamentoWorker.cs']}],
+['uc','component',40,300,1400,90,'Casos de uso','Secco.Intranet.Application','Os mesmos handlers, chamados pela tela ou pelo relógio',{go:'#modulos',gl:'Ver os módulos'}],
+['ar','component',40,510,240,150,'Arquivos cifrados','Secco.SDK.EntityFrameworkCore','Cifra antes de chegar ao disco',{go:'#arquivos',gl:'Ver o código',more:'O caminho é montado com o tenant da requisição. Chave mestra ausente ou inválida impede a subida.',src:['Secco.Intranet.Infrastructure/Armazenamento']}],
+['av','component',330,510,240,150,'Avisos','Secco.NotificationHub.Client','Envia em lotes e lê o sino',{more:'Lotes de até 500 pessoas. Publicar não falha porque o aviso falhou: a tela mostra o relatório da entrega. Fila, nova tentativa e agendamento são do NotificationHub.',src:['Secco.Intranet.Infrastructure/Notificacao','Secco.Intranet.Application/Publicacoes/Notificacao']}],
+['tr','component',620,510,240,150,'Trilha e logs','Secco.LogStream.Client, Secco.SDK.Logging','Quem fez o quê, e o log técnico',{more:'Duas trilhas. A comum registra depois da ação, e se falhar a ação vale. A obrigatória registra antes, e se falhar a ação é recusada: exportação e “Acessar como”. O log técnico vai em lote e pode ser descartado.',src:['Secco.Intranet.Application/Auditoria','Secco.Intranet.Infrastructure/Auditoria']}],
+['ps','component',910,510,240,150,'Pessoas e perfis','Secco.SecureGate.Client','Gere o próprio tenant e lê o diretório',{more:'Credencial de máquina restrita ao tenant da intranet, sem poder de operador. A leitura do diretório usa outro token, só com esse escopo.',src:['Secco.Intranet.Infrastructure/Access','Secco.Intranet.Infrastructure/Diretorio','Secco.Intranet.Infrastructure/Notificacao/SecureGateDiretorioDeUsuarios.cs','Secco.Intranet.Infrastructure/Processos/PessoasComEscritaNoSetor.cs']}],
+['ag','component',1200,510,240,150,'Agenda','HttpClient','Eventos na caixa organizadora',{more:'Única integração sem a plataforma no meio. Exige uma aplicação registrada no Entra ID da empresa.',src:['Secco.Intranet.Infrastructure/Salas/Microsoft','Secco.Intranet.Application/Salas/Agenda']}],
+['df','db',40,800,240,105,'Pasta de arquivos','Volume',''],
+['nh','external',330,800,240,100,'NotificationHub','Secco Platform',''],
+['ls','external',620,800,240,100,'LogStream','Secco Platform',''],
+['sg','external',910,800,240,100,'SecureGate','Secco Platform',''],
+['gr','external',1200,800,240,100,'Microsoft Graph','Microsoft 365','']],e:[
+['co','uc','165,190 165,300','Chama','',[165,250,'middle',70]],
+['wv','uc','548,190 548,300','Por tenant','',[548,250,'middle',90],1],
+['wp','uc','932,190 932,300','Por tenant','',[932,250,'middle',90],1],
+['we','uc','1315,190 1315,300','Por tenant','',[1315,250,'middle',90],1],
+['uc','ar','160,390 160,510','IArquivoStore','',[160,454,'middle',120]],
+['uc','av','450,390 450,510','INotificadorDeMensagens, ICaixaDeNotificacoes','',[450,454,'middle',190]],
+['uc','tr','740,390 740,510','ITrilhaDeAuditoria, ITrilhaObrigatoria','',[740,454,'middle',150]],
+['uc','ps','1030,390 1030,510','IGestaoDeAcesso, IUsuariosParaDiretorio','',[1030,454,'middle',170]],
+['uc','ag','1320,390 1320,510','IAgendaExterna','',[1320,454,'middle',130]],
+['ar','df','160,660 160,800','Grava e lê','',[160,752,'middle',90]],
+['av','nh','450,660 450,800','Despacha, consulta','JSON/HTTPS',[450,752,'middle',140]],
+['tr','ls','740,660 740,800','Grava','JSON/HTTPS',[740,752,'middle',110]],
+['ps','sg','1030,660 1030,800','Lê e altera','JSON/HTTPS',[1030,752,'middle',110]],
+['ag','gr','1320,660 1320,800','Cria, muda, apaga','JSON/HTTPS',[1320,752,'middle',130]]]},
+
+arq:{W:1440,H:980,t:'Classes da cifra de arquivos',b:[],n:[
+['pu','code',40,40,330,116,'PublicarDocumentoHandler','Application',['HandleAsync(command) : Result','valida tipo, nome e tamanho','grava o arquivo, depois a linha']],
+['st','code',555,40,330,134,'IArquivoStore','Application, interface',['GravarAsync(conteudo)','GravarAsync(conteudo, pasta)','EscreverEmAsync(caminho, chave, destino)','RemoverAsync(caminho)']],
+['ba','code',1070,40,330,116,'BaixarDocumentoHandler','Application',['HandleAsync(query) : Result','confere visibilidade e permissão','devolve quem escreve o conteúdo']],
+['do','code',40,300,330,116,'Documento','Domain',['Titulo, Visibilidade','CaminhoRelativo','ChaveEmbrulhada']],
+['sa','code',555,300,330,116,'SistemaArquivosArquivoStore','Infrastructure',['tenant/[pasta]/xx/nome sorteado','recusa caminho fora da raiz','apaga gravação interrompida']],
+['tc','code',1070,300,330,80,'ITenantContext','Secco.SDK, interface',['tenant da requisição']],
+['re','code',40,550,330,116,'ReembrulhoDeChavesDeArquivo','Infrastructure',['ReembrulharAsync(context)','TrocarSeAindaForAsync(...)','quatro tabelas com chave de arquivo']],
+['ci','code',555,550,330,134,'ISeccoFileCipher','Secco.SDK, interface',['EncryptAsync(origem, destino, limite)','DecryptAsync(...)','RewrapKey(chave)','IsKeyWrappedWithActiveKey(chave)']],
+['va','code',1070,550,330,98,'ValidacaoChaveMestraHostedService','Infrastructure',['StartAsync()','pede o cifrador uma vez, ao subir']],
+['mi','code',40,810,330,98,'IntranetTenantMigrator','Infrastructure',['MigrateAsync() : falhas','por tenant: migrations, depois chaves']],
+['ae','code',555,810,330,116,'AesGcmFileCipher','Secco.SDK',['AES-256-GCM, blocos de 64 KiB','uma chave aleatória por arquivo','chave do arquivo sob a chave mestra']],
+['cr','code',1070,810,330,98,'CifradorDeArquivos','Infrastructure',['Criar(options, environment)','chave embutida só em desenvolvimento']]],e:[
+['pu','st','370,98 555,98','Grava','',[462,90,'middle',120]],
+['ba','st','1070,98 885,98','Lê','',[977,90,'middle',120]],
+['pu','do','205,156 205,300','Cria com caminho e chave','',[205,232,'middle',120]],
+['sa','st','720,300 720,174','','',[0,0],'impl'],
+['sa','tc','885,340 1070,340','Pergunta o tenant','',[977,332,'middle',150]],
+['sa','ci','720,416 720,550','Cifra e decifra','',[720,486,'middle',120]],
+['re','do','205,550 205,416','Troca a chave embrulhada','',[205,486,'middle',120]],
+['re','ci','370,610 555,610','Protege de novo','',[462,602,'middle',140]],
+['va','ci','1070,610 885,610','Confere a chave','',[977,602,'middle',140]],
+['mi','re','205,810 205,666','Chama por tenant','',[205,742,'middle',130]],
+['ae','ci','720,810 720,684','','',[0,0],'impl'],
+['cr','ae','1070,860 885,860','Cria','',[977,852,'middle',100]]],
+f:['Secco.Intranet.Application/Documentos/IArquivoStore.cs','Secco.Intranet.Application/Documentos/PublicarDocumentoHandler.cs','Secco.Intranet.Application/Documentos/BaixarDocumentoHandler.cs','Secco.Intranet.Domain/Documentos/Documento.cs','Secco.Intranet.Infrastructure/Armazenamento/SistemaArquivosArquivoStore.cs','Secco.Intranet.Infrastructure/Armazenamento/CifradorDeArquivos.cs','Secco.Intranet.Infrastructure/Armazenamento/ValidacaoChaveMestraHostedService.cs','Secco.Intranet.Infrastructure/Armazenamento/ReembrulhoDeChavesDeArquivo.cs','Secco.Intranet.Infrastructure/IntranetTenantMigrator.cs']},
+
+ver:{W:1440,H:740,t:'Classes do Acessar como',b:[],n:[
+['in','code',30,40,375,116,'IniciarPreVisualizacaoHandler','Application',['HandleAsync(usuarioId) : Result','recusa ver como si mesmo','sem registro na trilha, não começa']],
+['ir','code',555,40,330,116,'IPreVisualizacaoRepository','Application, interface',['ObterDeAsync(quemVe)','SubstituirAsync(nova)','RemoverDeAsync(quemVe)']],
+['mw','code',1050,40,360,134,'PreVisualizacaoMiddleware','Web',['InvokeAsync(context)','age só para o perfil intranet-admin','troca os perfis, mantém a identidade','na rota de saída, usa os perfis reais']],
+['ga','code',30,300,180,80,'IGestaoDeAcesso','Application, interface',['ObterUsuarioAsync(id)']],
+['to','code',225,300,180,80,'ITrilhaObrigatoria','Application, interface',['RegistrarAsync(...)']],
+['pv','code',555,300,330,134,'PreVisualizacao','Domain',['Duracao = 30 minutos','QuemVe, AlvoId, RotuloDoAlvo','Perfis, ExpiraEm','Vencida(agora)']],
+['at','code',1050,300,360,116,'PreVisualizacaoAtiva','Web, dado da requisição',['AlvoId, RotuloDoAlvo','Perfis, AvisoDaConta','ExpiraEm']],
+['en','code',30,560,375,116,'EncerrarPreVisualizacaoHandler','Application',['HandleAsync(motivo)','motivo: saiu ou venceu','registra o fim na trilha comum']],
+['rr','code',555,560,330,98,'PreVisualizacaoRepository','Infrastructure',['uma linha por admin','banco do tenant, EF Core']],
+['fi','code',1050,560,360,134,'SomenteLeituraNaPreVisualizacaoFilter','Web',['OnAuthorizationAsync(context)','recusa o que não é leitura','recusa downloads e exportações','responde 403 com uma página própria']]],e:[
+['in','ir','405,80 555,80','Liga o modo','',[480,72,'middle',120]],
+['mw','ir','1050,80 885,80','Procura o modo','',[967,72,'middle',130]],
+['in','ga','120,156 120,300','1. Lê os perfis','',[120,232,'middle',110]],
+['in','to','315,156 315,300','2. Registra antes','',[315,232,'middle',120]],
+['ir','pv','720,156 720,300','Guarda','',[720,232,'middle',90]],
+['mw','at','1230,174 1230,300','Publica na requisição','',[1230,240,'middle',150]],
+['fi','at','1230,560 1230,416','Consulta','',[1230,492,'middle',100]],
+['en','ir','405,610 480,610 480,130 555,130','Desliga','',[480,460,'middle',80]],
+['rr','ir','885,610 967,610 967,130 885,130','','',[0,0],'impl']],
+f:['Secco.Intranet.Application/Acesso/IniciarPreVisualizacaoHandler.cs','Secco.Intranet.Application/Acesso/EncerrarPreVisualizacaoHandler.cs','Secco.Intranet.Application/Acesso/IPreVisualizacaoRepository.cs','Secco.Intranet.Application/Auditoria/ITrilhaObrigatoria.cs','Secco.Intranet.Domain/Acesso/PreVisualizacao.cs','Secco.Intranet.Infrastructure/Repositories/PreVisualizacaoRepository.cs','Secco.Intranet.Web/PreVisualizacao/PreVisualizacaoMiddleware.cs','Secco.Intranet.Web/PreVisualizacao/PreVisualizacaoAtiva.cs','Secco.Intranet.Web/PreVisualizacao/SomenteLeituraNaPreVisualizacaoFilter.cs','Secco.Intranet.Web/Controllers/PreVisualizacaoController.cs']},
+
+vot:{W:1440,H:740,t:'Classes da votação',b:[],n:[
+['vh','code',40,40,330,116,'VotarHandler','Application',['HandleAsync(command) : Result','confere o público do aviso','registra o voto sem dizer a opção']],
+['vr','code',555,40,330,134,'IVotacaoRepository','Application, interface',['ComVotacaoTravadaAsync(id, acao)','ParticipacaoAsync(votacao, usuario)','VotoAbertoAsync(votacao, usuario)','TentarGravarAsync() : bool']],
+['rp','code',1070,40,330,116,'VotacaoRepository','Infrastructure',['abre a transação e trava a linha','refaz tudo em falha passageira','voto repetido no banco vira false']],
+['re','code',40,320,330,116,'ResultadoDoVoto','Domain',['ParticipacaoNova','VotoNovo','VotoRemovido']],
+['vo','code',555,320,330,134,'Votacao','Domain',['Secreta, MultiplaEscolha, EncerraEm','Participantes, Versao','Votar(...) : ResultadoDoVoto','Encerrar(agora)']],
+['tl','code',1070,320,330,116,'TravaDeLinha','Infrastructure',['AdquirirAsync(contexto, id)','SQL Server: UPDLOCK, ROWLOCK','PostgreSQL: FOR UPDATE']],
+['op','code',40,590,330,98,'OpcaoDaVotacao','Domain',['Ordem, Texto, Votos','Somar(), Subtrair()']],
+['pa','code',555,590,330,116,'ParticipacaoNaVotacao','Domain',['VotacaoId, UsuarioId: par único','Em','não guarda a opção escolhida']],
+['va','code',1070,590,330,98,'VotoAberto','Domain',['UsuarioId, Nome, Opcoes, Em','só existe em votação aberta']]],e:[
+['vh','vr','370,98 555,98','1. Pede a trava, 3. grava','',[462,90,'middle',182]],
+['rp','vr','1070,98 885,98','','',[0,0],'impl'],
+['rp','tl','1235,156 1235,320','Usa','',[1235,242,'middle',70]],
+['vh','vo','205,156 205,250 620,250 620,320','2. Vota','',[410,242,'middle',100]],
+['vr','vo','780,174 780,320','Carrega e grava','',[780,252,'middle',120]],
+['vo','re','555,380 370,380','Devolve','',[462,372,'middle',100]],
+['vo','op','620,454 620,520 205,520 205,590','Soma na opção','',[410,512,'middle',130]],
+['vo','pa','720,454 720,590','Cria uma por pessoa','',[720,552,'middle',110]],
+['vo','va','820,454 820,520 1235,520 1235,590','Cria, se for aberta','',[1030,512,'middle',150]]],
+f:['Secco.Intranet.Application/Votacoes/VotarHandler.cs','Secco.Intranet.Application/Votacoes/IVotacaoRepository.cs','Secco.Intranet.Application/Publicacoes/PublicoDaPublicacao.cs','Secco.Intranet.Domain/Votacoes/Votacao.cs','Secco.Intranet.Domain/Votacoes/OpcaoDaVotacao.cs','Secco.Intranet.Domain/Votacoes/ParticipacaoNaVotacao.cs','Secco.Intranet.Domain/Votacoes/VotoAberto.cs','Secco.Intranet.Infrastructure/Repositories/VotacaoRepository.cs','Secco.Intranet.Infrastructure/Persistencia/TravaDeLinha.cs']},
+
+sal:{W:1440,H:980,t:'Classes de salas e do espelhamento na agenda',b:[],n:[
+['rh','code',40,40,330,116,'ReservarSalaHandler','Application',['HandleAsync(command) : Result<Guid>','confere conflito com a sala travada','não chama a agenda']],
+['rr','code',555,40,330,152,'IReservaRepository','Application, interface',['ComSalaTravadaAsync(sala, acao)','PrimeiraSobrepostaAsync(...)','ListarParaEspelharAsync(agora, limite)','AdicionarExclusaoPendenteAsync(...)','TentarGravarAsync() : bool']],
+['ch','code',1070,40,330,116,'CancelarReservaHandler','Application',['HandleAsync(id, quem) : Result','só quem reservou ou o admin','só antes do início']],
+['ew','code',40,300,330,98,'EspelhamentoWorker','Infrastructure, BackgroundService',['ExecutarUmCicloAsync()','a cada 30 segundos']],
+['re','code',555,300,330,170,'Reserva','Domain',['Inicio, Fim, Versao','Aguardando, Espelhada ou Falhou','MarcarEspelhada(eventoId)','RegistrarFalhaPassageira(motivo, agora)','MarcarFalhaDefinitiva(motivo)','TentarDeNovo()']],
+['ex','code',1070,300,330,116,'ExclusaoDeEventoPendente','Domain',['EventoExternoId','Tentativas, ProximaTentativaEm','Falhou, MotivoDaFalha']],
+['ph','code',40,570,330,116,'ProcessarEspelhamentoHandler','Application',['HandleAsync() : int','TamanhoDoLote = 20','MaximoDeConflitos = 5']],
+['ia','code',555,570,330,116,'IAgendaExterna','Application, interface',['CriarAsync(evento)','AtualizarAsync(eventoId, evento)','ApagarAsync(eventoId)']],
+['rs','code',1070,570,330,116,'ResultadoDaAgenda','Application',['Feito, com o id do evento','FalhaPassageira, com motivo','FalhaDefinitiva, com motivo']],
+['mo','code',40,820,330,98,'MontadorDeEvento','Application',['Montar(reserva, sala)','chave do evento = id da reserva']],
+['ag','code',555,820,330,116,'AgendaDoMicrosoft','Infrastructure',['Microsoft Graph, por HttpClient','eventos na caixa organizadora','classifica a resposta em desfecho']],
+['tk','code',1070,820,330,116,'TokenDoMicrosoft','Infrastructure',['ObterAsync()','Descartar(tokenRecusado)','credencial de aplicação, em cache']]],e:[
+['rh','rr','370,80 555,80','Trava e grava','',[462,72,'middle',130]],
+['ch','rr','1070,80 885,80','Remove','',[977,72,'middle',100]],
+['ch','ex','1235,156 1235,300','Cria, se havia evento','',[1235,232,'middle',120]],
+['rr','re','720,192 720,300','Carrega e grava','',[720,250,'middle',120]],
+['ew','ph','205,398 205,570','Chama por tenant','',[205,490,'middle',130]],
+['ph','rr','370,596 430,596 430,150 555,150','Lista o que falta','',[430,250,'middle',75]],
+['ph','re','370,616 500,616 500,400 555,400','Registra o desfecho','',[500,500,'middle',75]],
+['ph','ia','370,650 555,650','Envia','',[462,668,'middle',80]],
+['ia','rs','885,628 1070,628','Devolve','',[977,620,'middle',100]],
+['ph','mo','205,686 205,820','Monta o evento','',[205,758,'middle',130]],
+['ag','ia','720,820 720,686','','',[0,0],'impl'],
+['ag','tk','885,878 1070,878','Pede o token','',[977,870,'middle',120]]],
+f:['Secco.Intranet.Application/Salas/ReservarSalaHandler.cs','Secco.Intranet.Application/Salas/CancelarReservaHandler.cs','Secco.Intranet.Application/Salas/IReservaRepository.cs','Secco.Intranet.Application/Salas/ProcessarEspelhamentoHandler.cs','Secco.Intranet.Application/Salas/Agenda','Secco.Intranet.Domain/Salas/Reserva.cs','Secco.Intranet.Domain/Salas/ExclusaoDeEventoPendente.cs','Secco.Intranet.Infrastructure/Salas/EspelhamentoWorker.cs','Secco.Intranet.Infrastructure/Salas/Microsoft/AgendaDoMicrosoft.cs','Secco.Intranet.Infrastructure/Salas/Microsoft/TokenDoMicrosoft.cs']}
+};
+
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pen=document.createElement('canvas').getContext('2d');
+const wrap=(s,w,font)=>{if(!s)return[];pen.font=font;const out=[];let l='';
+ for(const p of s.split(' ')){const t=l?l+' '+p:p;if(l&&pen.measureText(t).width>w){out.push(l);l=p}else l=t}
+ return[...out,l]};
+const F='Archivo,"Segoe UI",sans-serif';
+const line=(x,y,c,s,a='middle')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${esc(s)}</text>`;
+
+const code=(id,x,y,w,h,nm,tc,m)=>`<g class="n code" data-id="${id}"><rect class="s" x="${x}" y="${y}" width="${w}" height="${h}"/><rect class="hd" x="${x}" y="${y}" width="${w}" height="46"/>${line(x+w/2,y+20,'nm',nm)}${line(x+w/2,y+37,'tc','['+tc+']')}${m.map((t,i)=>line(x+12,y+65+i*18,'mb',t,'start')).join('')}</g>`;
+
+const node=([id,k,x,y,w,h,nm,tc,ds,o={}])=>{
+ if(k==='code')return code(id,x,y,w,h,nm,tc,ds);
+ const cx=x+w/2,iw=w-22,A=wrap(nm,iw,'700 17px '+F),B=wrap('['+tc+']',iw,'13px '+F),C=wrap(ds,iw,'14px '+F);
+ const H=A.length*20+B.length*16+(C.length?6+C.length*17.5:0)+(o.go?20:0);
+ let t=y+(h-H)/2+(k==='db'?6:0)+15,s='';
+ for(const l of A){s+=line(cx,t,'nm',l);t+=20}t-=3;
+ for(const l of B){s+=line(cx,t,'tc',l);t+=16}t+=7;
+ for(const l of C){s+=line(cx,t,'ds',l);t+=17.5}
+ if(o.go)s+=line(cx,t+2,'go',o.gl);
+ const g=k==='db'?`<path class="s" d="M${x} ${y+12}a${w/2} 12 0 0 1 ${w} 0v${h-24}a${w/2} 12 0 0 1 ${-w} 0z"/><path class="lid" d="M${x} ${y+12}a${w/2} 12 0 0 0 ${w} 0"/>`
+  :k==='person'?`<circle class="s" cx="${cx}" cy="${y-14}" r="21"/><rect class="s" x="${x}" y="${y}" width="${w}" height="${h}" rx="34"/>`
+  :`<rect class="s" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`;
+ return o.go?`<a class="n ${k}" data-id="${id}" href="${o.go}">${g}${s}</a>`:`<g class="n ${k}" data-id="${id}">${g}${s}</g>`};
+
+const edge=([a,b,p,l,t,[x,y,an='middle',w=150],as],d)=>{
+ const L=wrap(l,w,'13.5px '+F),T=t?wrap('['+t+']',w,'12.5px '+F):[];
+ let q=y-(L.length+T.length-1)*8,s='';
+ for(const r of L){s+=line(x,q,'',r,an);q+=16}for(const r of T){s+=line(x,q,'tc',r,an);q+=15}
+ return[`<g class="e${as===1?' async':as?' '+as:''}" data-a="${a}" data-b="${b}"><path d="M${p.split(' ').join('L')}" marker-end="url(#${as&&as!==1?'tr':'ah'}-${d})"/></g>`,
+  l?`<g class="e" data-a="${a}" data-b="${b}">${s}</g>`:'']};
+
+const bound=([x,y,w,h,nm,t,tx=x+14])=>`<g class="b"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>${line(tx,y+h-12,'',nm,'start').replace('</text>',t?` <tspan class="tc">[${esc(t)}]</tspan></text>`:'</text>')}</g>`;
+
+const draw=()=>{for(const el of document.querySelectorAll('[data-d]')){const d=D[el.dataset.d],id=el.dataset.d,E=d.e.map(e=>edge(e,id));
+ el.innerHTML=`<svg viewBox="0 0 ${d.W} ${d.H}" style="width:100%;min-width:${Math.round(d.W*.84)}px;max-width:${d.W}px" role="group" aria-label="${esc(d.t)}"><defs><marker id="ah-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="tr-${id}" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path class="tri" d="M1 1L11 6L1 11z"/></marker></defs>${d.b.map(bound).join('')}${E.map(e=>e[0]).join('')}${d.n.map(node).join('')}${E.map(e=>e[1]).join('')}</svg>`}};
+draw();document.fonts?.ready.then(draw);
+
+for(const el of document.querySelectorAll('[data-f]'))el.innerHTML=D[el.dataset.f].f.map(x=>`<code>${esc(x).replace(/[/]/g,'/<wbr>')}</code>`).join('');
+
+for(const el of document.querySelectorAll('[data-t]'))el.innerHTML=`<table><thead><tr><th>${el.dataset.t==='cont'?'Container':'Componente'}</th><th>O que é preciso saber</th><th>Código, a partir de src/</th></tr></thead><tbody>${D[el.dataset.t].n.filter(n=>n[9]?.more).map(n=>`<tr><td>${esc(n[6])}</td><td>${esc(n[9].more)}</td><td>${n[9].src.map(s=>`<code>${esc(s).replace(/[/]/g,"/<wbr>")}</code>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+
+const light=ev=>{const n=ev.target.closest?.('.n'),s=n?.closest('svg');
+ document.querySelectorAll('svg.hl').forEach(v=>v.classList.remove('hl'));if(!n)return;s.classList.add('hl');
+ s.querySelectorAll('.e').forEach(e=>e.classList.toggle('on',e.dataset.a===n.dataset.id||e.dataset.b===n.dataset.id))};
+addEventListener('pointerover',light);addEventListener('focusin',light);
+}
+</script>
+</body>
+</html>

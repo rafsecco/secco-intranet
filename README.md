@@ -33,7 +33,8 @@ armazenamento de documentos) estão documentadas em
 mudanças estruturais. O plano de fases está em [`docs/roadmap.md`](docs/roadmap.md), e o guia
 para escrever um tema em [`docs/temas.md`](docs/temas.md). Como os arquivos enviados são cifrados
 e quem consegue lê-los, para quem avalia a segurança de uma instalação, está em
-[`docs/seguranca.md`](docs/seguranca.md).
+[`docs/seguranca.md`](docs/seguranca.md). Os diagramas da arquitetura no modelo C4, do contexto ao
+código, estão em [`docs/arquitetura-c4.html`](docs/arquitetura-c4.html) (abrir no navegador).
 
 O que este produto espera da plataforma e ainda não existe — com o link da issue onde cada
 lacuna é discutida — está em [`docs/plataforma.md`](docs/plataforma.md). Capacidade transversal
